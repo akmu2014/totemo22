@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rock Quest</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=Nunito:wght@600;800&display=swap">
+<style>
+:root{--ink:#fff8ec;--panel:rgba(14,22,46,.93);--gold:#ffcf3f;--red:#ff5a4e;--ok:#5fe08a;--sky:#7cc4ff;--mute:#b9bfd3;
+ --d:"Russo One",Impact,"Arial Black",sans-serif;--b:"Nunito",system-ui,-apple-system,sans-serif;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:#070b24;color:var(--ink);font-family:var(--b);font-weight:600;font-size:16px;line-height:1.45;user-select:none;-webkit-user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+canvas{display:block}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+[hidden]{display:none!important}
+#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none;font-family:var(--d);
+ padding:max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left))}
+.st{font-size:14px;letter-spacing:.05em;text-shadow:0 2px 0 rgba(0,0,0,.5);white-space:nowrap}
+.st b{font-size:19px;color:var(--gold);font-weight:400;font-variant-numeric:tabular-nums}
+#mult{color:var(--ok);font-size:15px;margin-left:4px}
+.coin{display:inline-block;width:.9em;height:.9em;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff1a8,#ffcf3f 45%,#c98a00);box-shadow:inset 0 0 0 2px #b47d00;vertical-align:-.12em;margin-right:5px}
+.mid{display:grid;justify-items:center;gap:6px;padding-top:4px}
+#hp{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;max-width:150px}
+#hp i{width:11px;height:15px;border-radius:3px;background:var(--ok);box-shadow:0 2px 0 rgba(0,0,0,.4)}#hp i.off{background:rgba(255,255,255,.2)}#hp i.sh{background:var(--sky)}
+#smp{display:flex;gap:4px}#smp canvas{width:24px;height:24px}
+#pz{pointer-events:auto;font-family:var(--d);background:var(--panel);border:2px solid rgba(255,255,255,.28);border-radius:9px;min-width:44px;min-height:42px}
+#ban{position:fixed;left:0;right:0;top:34%;text-align:center;font-family:var(--d);font-size:clamp(24px,5vw,38px);color:var(--gold);text-shadow:0 4px 0 #7a3410;pointer-events:none;opacity:0;transition:opacity .3s;padding:0 16px}
+#ban small{display:block;font-size:.5em;color:var(--ink);text-shadow:0 2px 0 rgba(0,0,0,.5)}
+#ab{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom));width:80px;height:80px;border-radius:50%;border:3px solid var(--gold);background:var(--panel);font-family:var(--d);font-size:14px;padding:0;overflow:hidden}
+#ab i{position:absolute;left:0;right:0;bottom:0;background:rgba(255,207,63,.35);height:100%}#ab span{position:relative}
+#ab.rdy{box-shadow:0 0 0 6px rgba(255,207,63,.3)}
+#ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(4,7,22,.35);
+ padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+#ov.clear{background:none}
+.card{background:var(--panel);border:2px solid rgba(255,255,255,.2);border-radius:16px;padding:20px;width:100%;max-width:420px;max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;text-align:center}
+.card.w{max-width:860px;text-align:left}
+h1,h2,h3{font-family:var(--d);font-weight:400;margin:0;line-height:1.1;letter-spacing:.03em}
+h1{font-size:clamp(36px,8vw,46px);color:var(--gold);text-shadow:0 4px 0 #b4561e}
+h2{font-size:clamp(22px,4.5vw,30px);color:var(--gold);text-shadow:0 3px 0 #8a3f14;margin-bottom:8px}
+h3{font-size:17px}
+.card p{margin:8px 0}
+.go{font-family:var(--d);font-size:18px;letter-spacing:.05em;color:#3a1d00;background:var(--gold);border:0;border-radius:12px;padding:11px 22px;box-shadow:0 5px 0 #b47d00;min-height:46px}
+.go:active{transform:translateY(3px);box-shadow:0 2px 0 #b47d00}
+.go.b{background:var(--sky);color:#0d2747;box-shadow:0 5px 0 #2f6fa8}
+.go.r{background:var(--red);color:#2b0602;box-shadow:0 5px 0 #a8261c}
+.go.g{background:transparent;color:var(--ink);border:2px solid rgba(255,255,255,.4);box-shadow:none;font-size:15px;padding:9px 16px}
+.go:disabled{background:#3a4160;color:#b9bfd3;box-shadow:none;cursor:not-allowed}
+.row{display:flex;gap:10px 12px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+.bank{font-family:var(--d);font-size:19px;color:var(--gold);white-space:nowrap}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin:8px 0 16px}
+.t{background:rgba(255,255,255,.07);border:2px solid transparent;border-radius:12px;padding:10px;text-align:center;font-size:14px;line-height:1.3;display:flex;flex-direction:column;align-items:center;gap:4px}
+.t canvas{border-radius:10px}.t h3{font-size:16px}
+button.t:hover{border-color:rgba(255,255,255,.4)}
+.t.on{border-color:var(--gold);background:rgba(255,207,63,.14)}
+.t.lock{opacity:.62}
+.t .go{font-size:14px;padding:7px 12px;min-height:40px;margin-top:auto;width:100%}
+.t em{font-style:normal;font-weight:800;color:var(--gold)}.t em.ok{color:var(--ok)}
+.tabs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.tabs button{flex:1;font-family:var(--d);font-size:14px;padding:9px 6px;border-radius:10px;border:2px solid rgba(255,255,255,.25);background:transparent;color:var(--mute);min-height:44px}
+.tabs button.on{background:var(--gold);color:#3a1d00;border-color:var(--gold)}
+.pic{background:linear-gradient(#3f6fb0,#8fb8e4);border-radius:12px;display:grid;place-items:center;overflow:hidden}
+.lab{display:grid;grid-template-columns:250px minmax(0,1fr);gap:16px;align-items:start}
+.pic canvas{max-width:100%;height:auto!important}
+.scan{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}
+.scan button{border:2px solid var(--sky);background:rgba(124,196,255,.1);border-radius:9px;font-weight:800;font-size:14px;min-height:44px;padding:4px}
+.scan button:disabled{opacity:.4;cursor:default}
+.clue{margin:0;padding:0;list-style:none}.clue li{padding:6px 0;border-bottom:1px solid rgba(255,255,255,.15)}.clue b{color:var(--sky)}
+.ans{display:grid;grid-template-columns:1fr 1fr;gap:12px 10px;margin-top:12px}.ans .go{font-size:15px;padding:8px 6px}.ans.one{grid-template-columns:1fr}
+.go.bad{background:#5a2430!important;color:#ffc9c4!important;text-decoration:line-through}
+.msg{font-weight:800;min-height:1.4em}.msg.x{color:#ff9d94}.msg.y{color:var(--ok)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:10px 0}dt{color:var(--sky);font-weight:800}dd{margin:0}
+.meter{display:flex;gap:3px;margin-top:4px}.meter i{flex:1;max-width:24px;height:10px;border-radius:2px;background:rgba(255,255,255,.18)}.meter i.on{background:var(--gold)}
+.fun{background:rgba(255,207,63,.16);border:2px solid var(--gold);border-radius:12px;padding:9px 13px;margin-top:10px}.fun b{font-family:var(--d);font-weight:400;color:var(--gold)}
+.book{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}.book .t{padding:6px 4px;font-size:13px;font-weight:800}
+.set{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid rgba(255,255,255,.15);text-align:left}
+.set input{width:26px;height:26px;accent-color:var(--gold)}.set input[type=range]{width:150px}
+.stat{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;font-weight:800;margin:10px 0}
+.stat b{color:var(--gold)}
+.six{grid-template-columns:repeat(6,minmax(0,1fr))}.six .t{padding:8px 6px}.six .t h3{font-size:15px}.t canvas{max-width:100%;height:auto!important}
+@media(max-width:760px){.six{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:640px){.lab{grid-template-columns:1fr;gap:10px}.pic canvas{max-height:130px;width:auto!important}.card{padding:15px 14px}.grid{grid-template-columns:repeat(2,1fr)}.book{grid-template-columns:repeat(3,1fr)}.six{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.six .t{font-size:12.5px}.six .t h3{font-size:13px}.scan{grid-template-columns:repeat(3,1fr)}.scan button{font-size:13px}#hud{gap:6px;padding-left:10px;padding-right:10px}.st{font-size:11px;letter-spacing:0}.st b{font-size:14px}#mult{font-size:12px}#hp{max-width:105px}#hp i{width:9px;height:13px}#smp{gap:2px}#smp canvas{width:17px;height:17px}}
+@media(max-height:500px){.card{padding:12px 16px}.lab{grid-template-columns:200px minmax(0,1fr)}.pic canvas{max-height:105px;width:auto!important}h1{font-size:34px}.row{margin-top:10px}.scan button{min-height:38px}#ab{width:68px;height:68px}}
+</style></head><body>
+<canvas id="c" aria-label="Rock Quest space mining game"></canvas>
+<div id="hud" hidden>
+ <div class="st">SCORE <b id="sc">0</b><span id="mult"></span><div><i class="coin"></i><b id="co">0</b></div></div>
+ <div class="mid"><div id="hp"></div><div id="smp"></div></div>
+ <div class="st"><b id="wv"></b></div>
+ <button id="pz" aria-label="Pause">II</button>
+</div>
+<div id="ban" role="status"></div>
+<button id="ab" hidden aria-label="Use ability"><i></i><span></span></button>
+<div id="ov"></div>
+<script>
+"use strict";
+/* ============ ROCK FACTS AND QUIZ QUESTIONS (edit the words here) ============ */
+const R = {
+sandstone:{n:'Sandstone',k:'Sedimentary rock',look:'Tan and orange, dull, with stripes',h:6,streak:'',clue:'It feels gritty, like sandpaper. It is made of tiny grains of sand stuck together!',made:'Sand piled up in deserts, beaches and rivers. Over a long time it got squeezed and glued into rock.',use:'Buildings, walls and paving stones.',fun:'The ancient city of Petra in Jordan was carved right into sandstone cliffs!',c:'#e0a35c',art:'layers',c2:['#c97f3d','#efc489','#b8652f']},
+limestone:{n:'Limestone',k:'Sedimentary rock',look:'Light gray or cream, dull',h:3,streak:'',fizz:1,clue:'You can see bits of old seashells inside!',made:'Shells and skeletons of sea creatures piled up on the ocean floor and pressed together.',use:'Making cement, buildings and chalk-like powders for farms.',fun:'The Great Pyramid in Egypt is built mostly from limestone blocks. So it is partly made of ancient sea life!',c:'#d8d2bd',art:'shells',c2:['#a89f83']},
+shale:{n:'Shale',k:'Sedimentary rock',look:'Dark gray, dull, in thin layers',h:3,streak:'',clue:'It is made of very fine mud, and it breaks into thin, crumbly layers.',made:'Mud and clay settled in quiet water, like lakes, and got squashed flat.',use:'Making bricks, tiles and cement.',fun:'Shale is the most common sedimentary rock on Earth, and a great place to find fossils!',c:'#6f7684',art:'layers',c2:['#575d6b','#868d9b','#4a4f5c']},
+conglomerate:{n:'Conglomerate',k:'Sedimentary rock',look:'Many colors, lumpy',h:6,streak:'',clue:'It looks like a chunky cookie! Round pebbles are glued together inside.',made:'Fast rivers rounded the pebbles. Then sand and mud cemented them into one rock.',use:'Decorating gardens and buildings.',fun:'A NASA rover found this kind of rock on Mars. It showed that a stream once flowed there!',c:'#b09a84',art:'pebbles',c2:['#8a5a44','#d9cbb5','#6e7b86','#c98a5a','#eee4d2']},
+coal:{n:'Coal',k:'Sedimentary rock',look:'Black, a little shiny',h:2,streak:'black',clue:'It is very light and leaves black smudges on your hands. It can burn!',made:'Swamp plants died, got buried, and were squeezed for millions of years.',use:'Burned to make electricity and used to make steel.',fun:'A lot of coal comes from plants that lived about 300 million years ago, before the dinosaurs!',c:'#34323b',art:'lump',c2:[]},
+halite:{n:'Halite',k:'Mineral',look:'Clear or white, glassy',h:2.5,streak:'white',clue:'It forms perfect little cubes. You sprinkle this mineral on French fries!',made:'Salty lakes and seas dried up and left the salt behind.',use:'Table salt, keeping food fresh, and melting ice on roads.',fun:'Halite is rock salt! There is a giant salt mine deep under the city of Detroit. (Scientists never taste mystery rocks, though!)',c:'#e9eef6',art:'cubes',c2:[]},
+
+obsidian:{n:'Obsidian',k:'Igneous rock',look:'Black, as shiny as glass',h:5.5,streak:'white',clue:'It is smooth volcanic glass with very sharp edges. There are no crystals at all.',made:'Lava cooled so fast that crystals had no time to grow.',use:'Long ago: arrowheads and knives. Today: jewelry and some special surgery blades.',fun:'An obsidian edge can be thinner and sharper than a steel blade!',c:'#2a2733',art:'glass',c2:[]},
+pumice:{n:'Pumice',k:'Igneous rock',look:'Light gray, dull, full of holes',h:5,streak:'',clue:'It is full of bubbles and super light. Drop it in water and it floats!',made:'Frothy lava full of gas shot out of a volcano and cooled quickly.',use:'Scrubbing rough feet, polishing, and light concrete.',fun:'After some eruptions, giant rafts of pumice float across the ocean!',c:'#cfcbc6',art:'holes',c2:['#9d9791']},
+basalt:{n:'Basalt',k:'Igneous rock',look:'Dark gray to black, dull',h:6,streak:'',clue:'It is dark and heavy with crystals too tiny to see. It came from flowing lava.',made:'Runny lava cooled quickly at the surface.',use:'Crushed up to build roads and railroads.',fun:'Most of the ocean floor is basalt. The dark spots you see on the Moon are basalt too!',c:'#4d4f58',art:'holes',c2:['#33343c'],few:1},
+granite:{n:'Granite',k:'Igneous rock',look:'Speckled pink, white and black',h:6.5,streak:'',clue:'You can see big crystals of different colors, like salt, pepper and pink sprinkles.',made:'Magma cooled very slowly deep underground, so big crystals had time to grow.',use:'Kitchen counters, buildings and monuments.',fun:'The faces on Mount Rushmore are carved out of granite!',c:'#d9a79a',art:'specks',c2:['#2e2b33','#f7f2ee','#8f8a90','#c4776a']},
+olivine:{n:'Olivine',k:'Mineral',look:'Olive green, glassy',h:6.5,streak:'white',clue:'It looks like bits of green glass. Its name sounds like a green snack!',made:'It crystallizes from very hot magma. There is lots of it in the layer under Earth\u2019s crust.',use:'Clear pieces are cut into a gem called peridot.',fun:'Hawaii has a green sand beach. The sand is green because of olivine!',c:'#8fae3a',art:'grains',c2:['#a9c94f','#708b28','#c2dd6d']},
+sulfur:{n:'Sulfur',k:'Mineral',look:'Bright yellow',h:2,streak:'pale yellow',clue:'It is lemon yellow and grows around steamy volcano vents.',made:'Hot volcano gases cooled down and left yellow crystals behind.',use:'Making matches, rubber tires and plant food.',fun:'Burning sulfur makes a spooky blue flame! A volcano in Indonesia glows blue at night because of it.',c:'#f5d90a',art:'points',c2:[],short:1},
+
+marble:{n:'Marble',k:'Metamorphic rock',look:'White with gray swirls',h:3,streak:'',fizz:1,clue:'It has pretty swirls and sparkly sugar-like crystals. Artists love to carve it.',made:'Limestone was heated and squeezed deep underground until it changed.',use:'Statues, floors and famous buildings.',fun:'The Taj Mahal in India is covered in white marble!',c:'#f0eef2',art:'veins',c2:['#a7a3b5']},
+slate:{n:'Slate',k:'Metamorphic rock',look:'Blue-gray, smooth and flat',h:4,streak:'',clue:'It splits into strong, flat sheets. Old school chalkboards were made from it.',made:'Shale was squeezed and heated until it became harder.',use:'Roof tiles, floors and chalkboards.',fun:'The best pool tables have a big flat piece of slate hidden under the green cloth!',c:'#5b6f86',art:'sheets',c2:[]},
+gneiss:{n:'Gneiss',k:'Metamorphic rock',look:'Black and white wavy stripes',h:6.5,streak:'',clue:'It has zebra stripes! And its name sounds just like the word \u201cnice.\u201d',made:'Rocks like granite got super hot and squeezed until their minerals lined up in stripes.',use:'Buildings, counters and garden stones.',fun:'Some of the oldest rocks on Earth are gneiss. One in Canada is about 4 billion years old!',c:'#d5cfd4',art:'waves',c2:['#48434f','#8d8590']},
+garnet:{n:'Garnet',k:'Mineral',look:'Dark red, glassy',h:7,streak:'none',clue:'It is a wine-red crystal shaped like a little 12-sided ball.',made:'It grows inside rocks that are being squeezed and heated.',use:'Jewelry and sandpaper!',fun:'Garnet is the birthstone for January. Its name may come from the pomegranate, because it looks like the seeds.',c:'#8e1b2e',art:'ball',c2:[]},
+mica:{n:'Mica',k:'Mineral',look:'Silvery or brown, very sparkly',h:2.5,streak:'white',clue:'It peels apart into thin, bendy, see-through sheets, like pages of a book.',made:'It grows in cooling magma and in squeezed, heated rocks.',use:'Adding sparkle to makeup and paint, and parts inside electronics.',fun:'Long ago, people used thin sheets of mica as windows!',c:'#c9b79a',art:'sheets',c2:[],shiny:1},
+talc:{n:'Talc',k:'Mineral',look:'White or pale green, pearly',h:1,streak:'white',clue:'It feels slippery like soap. It is the softest mineral on the hardness scale!',made:'Rocks full of magnesium were changed by heat and hot water.',use:'Making paper, paint, plastic and ceramics.',fun:'Talc is number 1 on the hardness scale. You can scratch it with just your fingernail!',c:'#d9e8dc',art:'lump',c2:[]},
+
+quartz:{n:'Quartz',k:'Mineral',look:'Clear or white, glassy',h:7,streak:'none',clue:'It is a clear, six-sided crystal with a pointy tip.',made:'Hot water carrying dissolved minerals cooled in cracks and caves.',use:'Glass, watches, computers and jewelry.',fun:'A tiny piece of quartz in a watch vibrates 32,768 times every second to keep time!',c:'#dff0fa',art:'points',c2:[]},
+amethyst:{n:'Amethyst',k:'Mineral',look:'Purple, glassy',h:7,streak:'none',clue:'It is the purple cousin of quartz, and it often lines the inside of geodes.',made:'Quartz grew with a tiny bit of iron inside. Natural radiation then turned it purple.',use:'Jewelry and decorations.',fun:'Amethyst is the birthstone for February. Long ago it was as valuable as rubies!',c:'#9a5fd0',art:'points',c2:[]},
+calcite:{n:'Calcite',k:'Mineral',look:'Clear, white or honey colored',h:3,streak:'white',fizz:1,clue:'It looks like a slanted box. Look through a clear piece and you see everything double!',made:'It is left behind when water with dissolved limestone drips or dries.',use:'Making cement, and helping farm soil.',fun:'The stalactites hanging in caves are usually made of calcite, one drip at a time!',c:'#f6dfae',art:'rhomb',c2:[]},
+fluorite:{n:'Fluorite',k:'Mineral',look:'Purple, green or blue, glassy',h:4,streak:'white',clue:'It comes in cubes of rainbow colors, and it can glow under a black light!',made:'It grew from hot, mineral-filled water in cracks in rocks.',use:'Making steel, and fluoride for toothpaste.',fun:'The word \u201cfluorescent\u201d comes from fluorite, because it glows!',c:'#5cc3a5',art:'cubes',c2:['#8a6ad6','#5cc3a5','#5aa7e0']},
+gypsum:{n:'Gypsum',k:'Mineral',look:'White or clear, soft and silky',h:2,streak:'white',clue:'Your fingernail can scratch it. The walls of your house may have it inside!',made:'Salty water dried up and left it behind.',use:'Drywall for houses, plaster, and chalk.',fun:'A cave in Mexico has gypsum crystals about 36 feet long. That is as long as a school bus!',c:'#f3f1ea',art:'points',c2:[],slant:1},
+agate:{n:'Agate',k:'Mineral (a kind of quartz)',look:'Colorful bands, waxy',h:7,streak:'none',clue:'It has rings inside rings, like a colorful target.',made:'Layers of quartz slowly filled bubbles inside old lava.',use:'Jewelry, marbles and decorations.',fun:'Plain, bumpy rocks called thundereggs can hide beautiful agate inside!',c:'#c7683c',art:'rings',c2:['#f1c9a0','#a8432a','#fff1df','#d98a4e','#7a3b56']},
+
+gold:{n:'Gold',k:'Mineral (a metal)',look:'Shiny yellow',h:2.5,streak:'golden yellow',clue:'It is very heavy, never rusts, and its powder is yellow too.',made:'Hot water carried tiny bits of gold into cracks deep in the Earth.',use:'Jewelry, coins, phones and computers.',fun:'Gold is so soft and stretchy that one ounce can be hammered into a sheet as big as a bedroom floor!',c:'#f7b71d',art:'nugget',c2:[]},
+silver:{n:'Silver',k:'Mineral (a metal)',look:'Shiny white-gray',h:2.5,streak:'silvery white',clue:'It is a bright metal that slowly turns black in the air. Second place medals have its color!',made:'Hot, mineral-filled water left it in cracks in rock.',use:'Jewelry, mirrors, solar panels and electronics.',fun:'Silver carries electricity better than any other metal!',c:'#cdd3dd',art:'nugget',c2:[],wire:1},
+copper:{n:'Copper',k:'Mineral (a metal)',look:'Shiny orange-brown',h:3,streak:'copper red',clue:'It is the color of a penny, and it can turn green when it gets old.',made:'Hot, mineral-filled water left it in cracks and holes in lava rock.',use:'Electric wires, pipes and pots.',fun:'The Statue of Liberty is covered in copper. It started out brown like a penny and slowly turned green!',c:'#cf6f3a',art:'nugget',c2:['#54a68c']},
+pyrite:{n:'Pyrite',k:'Mineral',look:'Shiny, brassy yellow',h:6,streak:'greenish black',clue:'It looks like treasure, but it is hard and forms cubes. Its nickname is \u201cfool\u2019s gold!\u201d',made:'Iron and sulfur joined together in many kinds of rocks.',use:'Making sulfur chemicals, and jewelry.',fun:'Hit pyrite with steel and it makes sparks! Its name comes from the Greek word for fire.',c:'#d8b84a',art:'cubes',c2:[]},
+hematite:{n:'Hematite',k:'Mineral',look:'Silver-gray or rusty red',h:6,streak:'reddish brown',clue:'It may look gray, but its powder is red like rust. It is full of iron.',made:'Iron mixed with oxygen, often in water.',use:'It is the main ore we use to make iron and steel.',fun:'Mars is called the Red Planet because its dust is full of rusty iron, like hematite!',c:'#7a4a4a',art:'bubbly',c2:[]},
+magnetite:{n:'Magnetite',k:'Mineral',look:'Black, shiny like metal',h:6,streak:'black',mag:1,clue:'Paper clips jump toward it! Its name gives you a big hint.',made:'It grew in cooling magma and in heated rocks.',use:'Making iron and steel.',fun:'Long ago, sailors used natural magnets made of magnetite to make compasses!',c:'#3b3f4a',art:'octa',c2:[]},
+
+diamond:{n:'Diamond',k:'Mineral (a gem)',look:'Clear and super sparkly',h:10,streak:'none',clue:'Nothing in your kit can scratch it. It is the hardest natural mineral!',made:'Carbon was squeezed and heated about 100 miles underground. Volcanoes carried it up.',use:'Jewelry, and tips for powerful saws and drills.',fun:'A diamond is made of carbon, just like the \u201clead\u201d in your pencil! Many are over a billion years old.',c:'#cdf1ff',art:'octa',c2:[]},
+ruby:{n:'Ruby',k:'Mineral (a gem)',look:'Bright red, glassy',h:9,streak:'none',clue:'It is a red gem, and only a diamond is harder. It is the twin of sapphire!',made:'The mineral corundum grew under heat and pressure with a tiny bit of chromium, which made it red.',use:'Jewelry, and tiny parts in watches.',fun:'The very first laser, built in 1960, used a ruby!',c:'#e0173f',art:'hexgem',c2:[]},
+sapphire:{n:'Sapphire',k:'Mineral (a gem)',look:'Deep blue, glassy',h:9,streak:'none',clue:'It is usually blue, and only a diamond is harder. It is the twin of ruby!',made:'The mineral corundum grew with a little iron and titanium, which made it blue.',use:'Jewelry, and scratch-proof watch covers.',fun:'Sapphires and rubies are the same mineral! Sapphires can also be pink, yellow or green.',c:'#2350c9',art:'hexgem',c2:[]},
+emerald:{n:'Emerald',k:'Mineral (a gem)',look:'Rich green, glassy',h:7.5,streak:'none',clue:'It is a tall, six-sided green crystal. A magical city in Oz is named after it!',made:'The mineral beryl grew with a bit of chromium or vanadium, which made it green.',use:'Jewelry.',fun:'Queen Cleopatra of Egypt loved emeralds. It is the birthstone for May!',c:'#12a05c',art:'hexgem',c2:[],tall:1},
+topaz:{n:'Topaz',k:'Mineral (a gem)',look:'Golden, blue or clear, glassy',h:8,streak:'none',clue:'It is a honey-gold crystal. It is number 8 on the hardness scale and November\u2019s birthstone.',made:'Hot gases and liquids from cooling magma grew it in small open spaces.',use:'Jewelry.',fun:'Topaz crystals can grow huge! One from Brazil weighs about 600 pounds.',c:'#f2a53a',art:'points',c2:[],solo:1},
+turquoise:{n:'Turquoise',k:'Mineral (a gem)',look:'Blue-green, waxy, with dark lines',h:5.5,streak:'pale blue-white',clue:'It is not see-through, and a color is named after it!',made:'Rainwater trickled through rocks with copper in dry, desert places.',use:'Jewelry and art.',fun:'King Tut\u2019s golden mask is decorated with turquoise!',c:'#35bdb2',art:'veins',c2:['#5a4632']}
+};
+
+const SITES = [
+{id:'creek',n:'Sandy Creek',x:.22,y:.29,rocks:['sandstone','halite','limestone','shale','coal','conglomerate'],
+ sky:['#8fd8ee','#e9f8ee'],far:'#d79a63',mid:'#b9703f',soil:['#8a5a3a','#6d4430','#523226'],stone:'#a58a74',boss:'#c08a58',
+ head:'Sedimentary rocks',lesson:'These rocks are made of bits! Sand, mud, pebbles and shells pile up in layers. Then they get squeezed and glued together, like a sandwich.',
+ q:[['How do sedimentary rocks form?',['Layers of bits get pressed together','Lava cools down','They fall from space'],'Sand, mud and shells pile up in layers and get pressed together.'],
+ ['Which rock was made from ancient swamp plants?',['Coal','Sandstone','Halite'],'Coal is squeezed plants from millions of years ago.'],
+ ['What do we call halite in the kitchen?',['Salt','Sugar','Flour'],'Halite is rock salt!'],
+ ['You see seashell bits in a rock and it fizzes. What is it?',['Limestone','Shale','Coal'],'Limestone is made from shells, and it fizzes in vinegar.'],
+ ['Which rock has round pebbles glued inside?',['Conglomerate','Shale','Limestone'],'Conglomerate looks like a chunky cookie of pebbles.']]},
+{id:'volcano',n:'Volcano Island',x:.74,y:.29,rocks:['pumice','obsidian','basalt','sulfur','granite','olivine'],
+ sky:['#5b2a63','#f08a4b'],far:'#4a2547',mid:'#33203a',soil:['#4b3440','#38262f','#281a22'],stone:'#6e5f6b',boss:'#5a4a58',
+ head:'Igneous rocks',lesson:'These rocks were once hot, melted rock! Melted rock is called magma underground and lava above ground. When it cools, it turns into igneous rock.',
+ q:[['What is melted rock called when it is underground?',['Magma','Lava','Mud'],'Magma is underground. It is called lava once it comes out.'],
+ ['Which rock can float on water?',['Pumice','Basalt','Granite'],'Pumice is full of gas bubbles, so it floats.'],
+ ['Why does granite have big crystals?',['It cooled very slowly','It cooled super fast','It got wet'],'Slow cooling gives crystals lots of time to grow.'],
+ ['Which rock is volcanic glass?',['Obsidian','Olivine','Pumice'],'Obsidian cooled so fast that no crystals formed.'],
+ ['What covers most of the ocean floor?',['Basalt','Sulfur','Granite'],'Most of the ocean floor is made of basalt.']]},
+{id:'mountain',n:'Squeeze Mountain',x:.77,y:.47,rocks:['marble','slate','gneiss','talc','garnet','mica'],
+ sky:['#a9c6e8','#eef1fb'],far:'#8fa1c4',mid:'#6d7ba3',soil:['#6b6a86','#545270','#3f3d58'],stone:'#8f93a8',boss:'#7f88a8',
+ head:'Metamorphic rocks',lesson:'Metamorphic means \u201cchanged.\u201d Old rocks get buried deep, where heat and squeezing change them into new rocks. It is like baking dough into bread!',
+ q:[['What changes a rock into a metamorphic rock?',['Heat and squeezing','Wind and rain','Sunlight'],'Heat and pressure deep underground change the rock.'],
+ ['Marble used to be which rock?',['Limestone','Granite','Coal'],'Limestone changes into marble. Both fizz in vinegar!'],
+ ['Which mineral is the softest of all?',['Talc','Garnet','Mica'],'Talc is number 1 on the hardness scale.'],
+ ['Which rock has zebra stripes?',['Gneiss','Slate','Marble'],'Gneiss (say \u201cnice\u201d) has light and dark stripes.'],
+ ['Which mineral peels into thin sheets?',['Mica','Garnet','Talc'],'Mica peels like the pages of a book.']]},
+{id:'cave',n:'Crystal Cave',x:.24,y:.53,rocks:['quartz','calcite','amethyst','gypsum','agate','fluorite'],cave:1,
+ sky:['#1f2a5a','#4a3f8f'],far:'#2c2c66',mid:'#232052',soil:['#4a4688','#37336d','#282450'],stone:'#7c78b0',boss:'#7d6bc0',
+ head:'Minerals and crystals',lesson:'A mineral is one pure thing, made by nature, with its atoms lined up in a pattern. A rock is a mix of minerals. Think of minerals as chocolate chips and flour, and the rock as the cookie!',
+ q:[['What is the difference between a rock and a mineral?',['Most rocks are made of minerals','They are the same thing','Minerals are always bigger'],'Minerals are the ingredients. Rocks are the cookie!'],
+ ['What does a hardness test tell you?',['How easily it scratches','How heavy it is','How old it is'],'Harder minerals scratch softer ones.'],
+ ['Which mineral helps a watch keep time?',['Quartz','Gypsum','Calcite'],'Quartz vibrates 32,768 times every second.'],
+ ['Which mineral fizzes with a drop of vinegar?',['Calcite','Quartz','Agate'],'Calcite fizzes. So do the rocks made from it.'],
+ ['Amethyst is a purple kind of what?',['Quartz','Fluorite','Gypsum'],'A bit of iron makes the quartz purple.']]},
+{id:'mine',n:'Old Metal Mine',x:.7,y:.69,rocks:['copper','pyrite','gold','hematite','silver','magnetite'],cave:1,mine:1,
+ sky:['#3a2a22','#7a5433'],far:'#4a3426',mid:'#38271d',soil:['#5f4531','#473324','#33241a'],stone:'#8a7460',boss:'#9a7a50',
+ head:'Metals and ores',lesson:'Rocks that hold useful metals are called ores. Miners dig up ore, and factories melt it to get the metal out. Your bike, phone and spoon all started in rocks!',
+ q:[['What is an ore?',['Rock with useful metal inside','A tool for digging','A kind of volcano'],'We dig up ore to get the metal out.'],
+ ['What is pyrite\u2019s nickname?',['Fool\u2019s gold','Baby silver','Star rock'],'Pyrite tricked many miners who hoped for gold!'],
+ ['How can you tell gold from pyrite?',['Gold has a yellow streak','Gold is a cube','Gold is harder'],'Gold\u2019s streak is yellow. Pyrite\u2019s streak is greenish black.'],
+ ['Which mineral sticks to a magnet?',['Magnetite','Gold','Copper'],'Magnetite is full of iron and is strongly magnetic.'],
+ ['What metal is inside electric wires?',['Copper','Gold','Iron'],'Copper carries electricity well, so it is great for wires.']]},
+{id:'gems',n:'Deep Gem Vault',x:.28,y:.8,rocks:['turquoise','topaz','emerald','sapphire','ruby','diamond'],cave:1,
+ sky:['#3d0f3f','#a32c5b'],far:'#521a4d',mid:'#3d123d',soil:['#6b2350','#4f193f','#38112e'],stone:'#8d5b82',boss:'#c0487e',
+ head:'Gemstones',lesson:'Gems are minerals that are beautiful, tough and hard to find. Gem cutters shape and polish them so they sparkle. A raw gem can look like a plain rock!',
+ q:[['What is the hardest natural mineral?',['Diamond','Topaz','Ruby'],'Diamond is number 10 on the hardness scale.'],
+ ['Which two gems are the same mineral?',['Ruby and sapphire','Emerald and topaz','Diamond and turquoise'],'Both are corundum. Tiny extras change the color.'],
+ ['What is a diamond made of?',['Carbon','Glass','Salt'],'Diamond is pure carbon, like the graphite in pencils.'],
+ ['What brought diamonds up from deep in the Earth?',['Volcanoes','Rivers','Earthworms'],'Old volcanic eruptions carried them up.'],
+ ['Why are diamonds used on drill tips?',['They can cut very hard rock','They are pretty','They are light'],'The hardest mineral can cut the others.']]}
+];
+
+Object.assign(R,{
+anorthosite:{n:'Anorthosite',k:'Moon rock (igneous)',look:'White to light gray',h:6,streak:'',clue:'The bright parts of the Moon you see at night are made of this!',made:'The young Moon was covered by an ocean of magma. Light crystals floated to the top and became this rock.',use:'Scientists study it to learn how the Moon was born.',fun:'Apollo 15 astronauts found a famous piece nicknamed the Genesis Rock. It is more than 4 billion years old!',c:'#dfe0e6',art:'specks',c2:['#ffffff','#c4c6d0','#a9abb8','#eceef4']},
+moonbasalt:{n:'Moon basalt',k:'Moon rock (igneous)',look:'Dark gray with tiny holes',h:6,streak:'',clue:'It makes the dark patches on the Moon. Lava once filled giant craters there.',made:'Runny lava flooded huge craters on the Moon and cooled.',use:'Future astronauts may crush it to build Moon bases.',fun:'Long ago, people thought the dark patches were oceans. We still call them maria, which means seas!',c:'#4a4c5a',art:'holes',c2:['#2b2c38']},
+breccia:{n:'Impact breccia',k:'Moon rock (smashed)',look:'Gray with sharp broken pieces',h:6,streak:'',clue:'Sharp, broken bits are welded together. A giant crash made it!',made:'A space rock hit the Moon so hard that it smashed the ground and melted the pieces together.',use:'It records the history of giant crashes.',fun:'Apollo astronauts brought home 842 pounds of Moon rocks and soil, and many of the rocks are breccias.',c:'#8d8f9b',art:'pebbles',c2:['#c9cbd4','#6b6d7a','#a7a9b5','#565866','#e5e6ec']},
+ilmenite:{n:'Ilmenite',k:'Mineral',look:'Black and shiny, like metal',h:5.5,streak:'black',clue:'It holds iron and titanium. Astronauts could even get oxygen out of it!',made:'It crystallized in cooling magma on the Moon and on Earth.',use:'Titanium for airplanes, and white paint and sunscreen.',fun:'One day, Moon explorers may breathe oxygen made from this mineral!',c:'#3d4152',art:'cubes',c2:[]},
+orangeglass:{n:'Orange Moon glass',k:'Volcanic glass',look:'Tiny orange beads',h:5.5,streak:'',st:'The beads are too tiny for the test tile.',clue:'These glass beads sprayed out of a fountain of lava on the Moon.',made:'Lava shot high above the Moon and froze into tiny glass drops.',use:'It shows scientists what is deep inside the Moon.',fun:'Apollo 17 astronaut Harrison Schmitt, a real geologist, spotted this orange soil in 1972!',c:'#e8762a',art:'bubbly',c2:[]},
+armalcolite:{n:'Armalcolite',k:'Mineral',look:'Dark gray, shiny like metal',h:5,streak:'',st:'The crystals are too tiny for the test tile.',clue:'Its name hides three astronauts: ARMstrong, ALdrin and COLlins!',made:'It grew in lava on the Moon that was full of titanium.',use:'It is studied to learn about Moon lava.',fun:'It was discovered in rocks from Apollo 11, the first Moon landing. Later, people found it on Earth too!',c:'#6d6a7c',art:'octa',c2:[]},
+ironmet:{n:'Iron meteorite',k:'Meteorite (space rock)',look:'Dark crust, silvery metal inside',h:4.5,streak:'',st:'It is made of metal, so it just leaves a gray scrape.',mag:1,clue:'It is super heavy, with dents that look like thumbprints. Inside is iron and nickel.',made:'It came from the metal heart of a small world that broke apart.',use:'Ancient people made tools from it.',fun:'King Tut was buried with a dagger made of iron from a meteorite!',c:'#77737f',art:'holes',c2:['#4f4c58']},
+chondrite:{n:'Chondrite',k:'Meteorite (space rock)',look:'Gray stone full of tiny round beads',h:6,streak:'',mag:1,clue:'It is a stony meteorite packed with little round beads called chondrules.',made:'Dust and melted drops stuck together when the solar system was a baby.',use:'It tells us how the planets began.',fun:'It is the most common kind of meteorite. Its beads are older than Earth, about 4.5 billion years old!',c:'#8a8078',art:'pebbles',c2:['#a89c90','#6e655e','#bdb2a6','#7d736b']},
+carbonchon:{n:'Carbonaceous chondrite',k:'Meteorite (space rock)',look:'Black with tiny white specks',h:3,streak:'',clue:'It is dark like charcoal and holds water and carbon from space.',made:'It formed far from the Sun, where it was cold enough for ice.',use:'Scientists look inside for the ingredients of life.',fun:'In 2023, a NASA spacecraft brought home pieces of an asteroid like this, called Bennu!',c:'#35323d',art:'specks',c2:['#2a2731','#3f3c48','#24222b','#d8d5df','#4a4654']},
+pallasite:{n:'Pallasite',k:'Meteorite (space rock)',look:'Golden green crystals in silver metal',h:6,streak:'',mag:1,clue:'It looks like stained glass! Green olivine crystals sit inside shiny metal.',made:'Melted metal and green crystals mixed deep inside an asteroid.',use:'Museums love it, and some pieces become jewelry.',fun:'It is one of the rarest and most beautiful kinds of meteorite.',c:'#c5cad4',art:'pebbles',c2:['#c9b02f','#a7b33a','#e0c84a','#8d9a2a']},
+eucrite:{n:'Eucrite',k:'Meteorite (space rock)',look:'Light gray inside, glossy black crust',h:6,streak:'',clue:'It is a lava rock from Vesta, one of the biggest asteroids!',made:'Lava cooled on the surface of an asteroid billions of years ago.',use:'It shows that some asteroids once had volcanoes.',fun:'NASA\u2019s Dawn spacecraft visited Vesta in 2011 and helped prove where these rocks come from.',c:'#a3a4ad',art:'specks',c2:['#2b2933','#c9cad2','#83848f','#1f1d26']},
+platinum:{n:'Platinum',k:'Mineral (a metal)',look:'Silvery white metal',h:4.3,streak:'whitish gray',clue:'It is even heavier than gold and it never rusts. Cars use it to clean their exhaust.',made:'It formed in very hot magma, and it is also mixed into metal asteroids.',use:'Cleaning car exhaust, jewelry and lab tools.',fun:'Some people dream of mining asteroids for platinum one day!',c:'#dfe4ec',art:'nugget',c2:[]},
+shergottite:{n:'Shergottite',k:'Mars meteorite (igneous)',look:'Dark greenish gray',h:6,streak:'',clue:'It is Mars lava rock that flew all the way to Earth! It is named after a town in India.',made:'Lava cooled on Mars. Later, a huge crash blasted pieces into space.',use:'It lets us study Mars without leaving Earth.',fun:'Scientists found gas trapped in one of these rocks. It matched the air on Mars!',c:'#66705f',art:'specks',c2:['#4c5548','#7f8a72','#3a4138','#98a188']},
+blueberries:{n:'Mars blueberries',k:'Hematite balls',look:'Small, round, gray balls',h:6,streak:'reddish brown',clue:'They are little round balls full of iron, named after a fruit.',made:'Water moving through Mars rocks left iron behind in little balls.',use:'They are proof that water once soaked the ground on Mars.',fun:'The rover Opportunity found them in 2004. They are really gray, not blue!',c:'#6c7f9e',art:'bubbly',c2:[]},
+opal:{n:'Opal',k:'Mineral-like gem',look:'Milky with rainbow flashes',h:6,streak:'white',clue:'It flashes with rainbow colors, and it has water trapped inside!',made:'Water carrying silica dripped into cracks and slowly hardened.',use:'Jewelry.',fun:'Opal has been found on Mars too! On Earth, most precious opal comes from Australia.',c:'#e9e4f2',art:'grains',c2:['#f3b8d8','#a8e0ea','#d9f0b8','#cdbdf2','#fbe3b0','#ffffff']},
+jarosite:{n:'Jarosite',k:'Mineral',look:'Yellow-brown',h:3,streak:'pale yellow',clue:'It can only form with water, so finding it on Mars was a huge clue.',made:'Acidic water reacted with rocks full of iron.',use:'It helps scientists find places that used to be wet.',fun:'The rover Opportunity found it on Mars in 2004. That helped show Mars once had water!',c:'#c9962e',art:'grains',c2:['#d9a93f','#a87820','#e6bf62','#8f641a']},
+marsclay:{n:'Mars clay',k:'Clay mineral',look:'Greenish gray, soft layers',h:1.5,streak:'white',clue:'It is very soft. It forms when rocks sit in water for a long, long time.',made:'Lake water slowly changed volcanic rock into soft clay.',use:'On Earth, clay makes bricks, pottery and even cat litter!',fun:'The rover Curiosity found lots of clay in Gale Crater, which was once a lake!',c:'#9aa08a',art:'layers',c2:['#7f866f','#b4b9a3','#6d745f']},
+tridymite:{n:'Tridymite',k:'Mineral',look:'White or clear flat crystals',h:7,streak:'none',clue:'It is a rare cousin of quartz that grows at very high heat.',made:'It grew in very hot, explosive volcanoes.',use:'It gives scientists clues about ancient volcanoes.',fun:'Curiosity found it on Mars, and scientists were shocked! They did not think Mars had that kind of volcano.',c:'#f1f3f8',art:'points',c2:[],short:1}
+});
+SITES.push(
+{id:'moon',n:'The Moon',rocks:['anorthosite','moonbasalt','breccia','ilmenite','orangeglass','armalcolite'],head:'Moon rocks',lesson:'The Moon has no air, wind or rain, so its rocks stay almost the same for billions of years. The bright parts are old crust. The dark parts are cooled lava.',
+ q:[['What are the dark patches on the Moon?',['Cooled lava','Deep oceans','Shadows of Earth'],'Lava filled giant craters and cooled into dark basalt.'],
+ ['Why do Moon rocks stay unchanged so long?',['There is no wind or rain','They are made of metal','They are very cold inside'],'No weather means almost nothing wears them away.'],
+ ['What makes an impact breccia?',['A giant crash','A slow river','A windy desert'],'A crash smashes rock and welds the pieces together.'],
+ ['Who is armalcolite named after?',['The Apollo 11 astronauts','Three Moon craters','A rock museum'],'Armstrong, Aldrin and Collins!'],
+ ['What could Moon miners get from ilmenite?',['Oxygen to breathe','Fresh fruit','Salt water'],'Ilmenite has oxygen locked inside it.']]},
+{id:'belt',n:'Asteroid Belt',rocks:['ironmet','chondrite','carbonchon','pallasite','eucrite','platinum'],head:'Meteorites and asteroids',lesson:'Asteroids are leftovers from when the planets formed. Most orbit between Mars and Jupiter. A piece that lands on Earth is called a meteorite.',
+ q:[['What is a space rock called after it lands on Earth?',['Meteorite','Asteroid','Comet'],'In space it is an asteroid or meteoroid. On the ground it is a meteorite.'],
+ ['Where is the main asteroid belt?',['Between Mars and Jupiter','Between Earth and the Moon','Around the Sun\u2019s surface'],'Most asteroids orbit between Mars and Jupiter.'],
+ ['What two metals are in iron meteorites?',['Iron and nickel','Gold and silver','Copper and tin'],'They came from the metal hearts of small worlds.'],
+ ['Which meteorite has green crystals in metal?',['Pallasite','Chondrite','Eucrite'],'The green crystals are olivine.'],
+ ['About how old are the beads in chondrites?',['4.5 billion years','4,500 years','65 million years'],'They are older than Earth itself!']]},
+{id:'mars',n:'Mars',rocks:['shergottite','blueberries','opal','jarosite','marsclay','tridymite'],head:'Rocks of the Red Planet',lesson:'Mars is red because its dust is full of rusty iron. Robot rovers study its rocks and found something amazing: Mars once had lakes and rivers!',
+ q:[['Why is Mars red?',['Its dust has rusty iron','It is on fire','It has red plants'],'Iron in the dust mixed with oxygen and rusted.'],
+ ['What does clay on Mars tell us?',['There was water long ago','There were trees','It never had volcanoes'],'Clay forms when rock sits in water for a long time.'],
+ ['How did shergottites get to Earth?',['A crash blasted them off Mars','Rovers mailed them','Astronauts carried them'],'A giant impact threw them into space.'],
+ ['What is special about opal?',['It has water inside','It is a metal','It is the hardest gem'],'Opal traps water while it forms.'],
+ ['Which explorers found the Mars blueberries?',['A robot rover','Apollo astronauts','Ancient Greeks'],'The rover Opportunity found them in 2004.']]}
+);
+/* ============ HELPERS AND ROCK PICTURES ============ */
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function rng(s){return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const hash=s=>{let h=7;for(const c of s)h=h*31+c.charCodeAt(0)|0;return h};
+function shade(hex,a){const n=parseInt(hex.slice(1),16),t=a<0?0:255,p=Math.abs(a);const f=v=>Math.round((t-v)*p+v);return`rgb(${f(n>>16)},${f(n>>8&255)},${f(n&255)})`}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function poly(c,p){c.beginPath();p.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.closePath()}
+function blob(r,n,rd,sq=.82){const a=[];for(let i=0;i<n;i++){const t=i/n*6.283+rd()*.25,k=r*(.84+rd()*.2);a.push([Math.cos(t)*k,Math.sin(t)*k*sq])}return a}
+function facet(c,p,ax,ay,col,str=1){for(let i=0;i<p.length;i++){const q=p[(i+1)%p.length],m=Math.atan2((p[i][1]+q[1])/2,(p[i][0]+q[0])/2),l=Math.cos(m+2.2)*.3*str;poly(c,[p[i],q,[ax,ay]]);c.fillStyle=shade(col,clamp(l,-.4,.45));c.fill();c.strokeStyle=c.fillStyle;c.lineWidth=1;c.stroke()}}
+function edge(c,p,w){poly(c,p);c.strokeStyle=INK;c.lineWidth=w;c.lineJoin='round';c.stroke()}
+function glint(c,x,y,s){c.fillStyle='#fff';c.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,k=i%2?s*.25:s;c.lineTo(x+Math.cos(a)*k,y+Math.sin(a)*k)}c.closePath();c.fill()}
+function prism(c,x,y,w,h,a,col,lw){c.save();c.translate(x,y);c.rotate(a);const t=w*.9,H=-h;
+ const fs=[[[-w/2,0],[-w/5,0],[-w/5,H+t*.8],[-w/2,H+t],-.18],[[-w/5,0],[w/4,0],[w/4,H+t*.8],[-w/5,H+t*.8],.38],[[w/4,0],[w/2,0],[w/2,H+t],[w/4,H+t*.8],-.02]];
+ for(const f of fs){poly(c,f.slice(0,4));c.fillStyle=shade(col,f[4]);c.fill()}
+ [[[-w/2,H+t],[-w/5,H+t*.8],[0,H],-.05],[[-w/5,H+t*.8],[w/4,H+t*.8],[0,H],.6],[[w/4,H+t*.8],[w/2,H+t],[0,H],.15]].forEach(f=>{poly(c,f.slice(0,3));c.fillStyle=shade(col,f[3]);c.fill()});
+ edge(c,[[-w/2,0],[-w/2,H+t],[0,H],[w/2,H+t],[w/2,0]],lw);c.restore()}
+function cube(c,x,y,s,col,lw){const h=s*.5;poly(c,[[x,y-s],[x+s*.87,y-h],[x,y],[x-s*.87,y-h]]);c.fillStyle=shade(col,.45);c.fill();poly(c,[[x-s*.87,y-h],[x,y],[x,y+s],[x-s*.87,y+h]]);c.fillStyle=shade(col,.08);c.fill();poly(c,[[x+s*.87,y-h],[x,y],[x,y+s],[x+s*.87,y+h]]);c.fillStyle=shade(col,-.2);c.fill();edge(c,[[x,y-s],[x+s*.87,y-h],[x+s*.87,y+h],[x,y+s],[x-s*.87,y+h],[x-s*.87,y-h]],lw)}
+function drawRock(c,id,x,y,r,sil){
+ const o=R[id],rd=rng(hash(id)),lw=Math.max(2,r*.045);c.save();c.translate(x,y);
+ if(sil){facet(c,blob(r,9,rd),-r*.1,-r*.2,'#b9b2c6',.4);c.fillStyle='#5d556c';c.font=`${r}px ${FD}`;c.textAlign='center';c.textBaseline='middle';c.fillText('?',0,r*.06);c.restore();return}
+ const base=(col,n=10,sq=.82,str=1)=>{const p=blob(r,n,rd,sq);facet(c,p,-r*.15,-r*.22,col,str);return p};
+ const clip=(p,f)=>{c.save();poly(c,p);c.clip();f();c.restore();edge(c,p,lw)};
+ const pickC=()=>o.c2[rd()*o.c2.length|0];
+ switch(o.art){
+ case'layers':{const p=base(o.c,9,.75);clip(p,()=>{c.globalAlpha=.75;for(let i=-6;i<7;i++){c.strokeStyle=pickC();c.lineWidth=r*(.04+rd()*.09);c.beginPath();const yy=i*r*.14;c.moveTo(-r,yy+rd()*r*.05);c.bezierCurveTo(-r*.3,yy-r*.08,r*.3,yy+r*.1,r,yy-r*.02);c.stroke()}});break}
+ case'waves':{const p=base(o.c,9);clip(p,()=>{for(let i=-6;i<7;i++){c.strokeStyle=o.c2[(i+6)%2];c.lineWidth=r*(.05+rd()*.08);c.beginPath();for(let q=-10;q<=10;q++)c.lineTo(q*r/10,i*r*.17+Math.sin(q*.6+i*.3)*r*.09+q*r*.02);c.stroke()}});break}
+ case'shells':{const p=base(o.c);clip(p,()=>{for(let i=0;i<9;i++){const a=rd()*6.28,k=rd()*r*.68,s=r*(.1+rd()*.09);c.save();c.translate(Math.cos(a)*k,Math.sin(a)*k*.8);c.rotate(rd()*6);c.fillStyle=shade(o.c,.45);c.strokeStyle=o.c2[0];c.lineWidth=r*.022;c.beginPath();c.arc(0,0,s,Math.PI,0);c.closePath();c.fill();c.stroke();for(let j=-1;j<2;j++){c.beginPath();c.moveTo(0,0);c.lineTo(j*s*.55,-s*.78);c.stroke()}c.restore()}});break}
+ case'pebbles':{const p=base(o.c);clip(p,()=>{for(let i=0;i<34;i++){const a=i*2.4,k=Math.sqrt(i/34)*r*.95,s=r*(.1+rd()*.09);c.beginPath();c.ellipse(Math.cos(a)*k,Math.sin(a)*k*.8,s*1.2,s*.9,rd()*3,0,7);c.fillStyle=pickC();c.fill();c.strokeStyle='rgba(43,27,61,.5)';c.lineWidth=r*.02;c.stroke()}});break}
+ case'specks':{const p=base(o.c);clip(p,()=>{for(let i=0;i<150;i++){const a=rd()*6.28,k=Math.sqrt(rd())*r,s=r*(.03+rd()*.06);c.save();c.translate(Math.cos(a)*k,Math.sin(a)*k*.82);c.rotate(rd()*3);c.fillStyle=pickC();c.fillRect(-s,-s*.7,s*2,s*1.4);c.restore()}});break}
+ case'grains':{const p=base(o.c);clip(p,()=>{for(let i=0;i<60;i++){const a=i*2.4,k=Math.sqrt(i/60)*r,g=blob(r*(.1+rd()*.06),5,rd,1);c.save();c.translate(Math.cos(a)*k,Math.sin(a)*k*.82);facet(c,g,0,0,pickC(),1.3);c.restore()}});glint(c,-r*.3,-r*.35,r*.16);break}
+ case'holes':{const p=base(o.c,11);clip(p,()=>{for(let i=0;i<(o.few?14:60);i++){const a=rd()*6.28,k=Math.sqrt(rd())*r*.95,s=r*(.02+rd()*(o.few?.03:.075));c.beginPath();c.ellipse(Math.cos(a)*k,Math.sin(a)*k*.8,s*1.2,s,0,0,7);c.fillStyle=o.c2[0];c.fill()}});break}
+ case'veins':{const p=base(o.c);clip(p,()=>{for(let i=0;i<8;i++){c.strokeStyle=o.c2[0];c.lineWidth=r*(.015+rd()*.035);c.beginPath();let X=-r+rd()*r*.4,Y=(rd()*2-1)*r*.8;c.moveTo(X,Y);for(let j=0;j<8;j++){X+=r*.3;Y+=(rd()-.45)*r*.36;c.lineTo(X,Y)}c.stroke()}});break}
+ case'rings':{const p=base(o.c,12);clip(p,()=>{for(let i=0;i<8;i++){const k=.88-i*.11;c.fillStyle=o.c2[i%5];poly(c,p.map(q=>[q[0]*k+r*.05*i/8,q[1]*k]));c.fill()}});break}
+ case'glass':{const p=base(o.c,7,.85,1.5);edge(c,p,lw);c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=r*.04;for(let i=0;i<3;i++){c.beginPath();c.arc(-r*.5,-r*.5,r*(.35+i*.17),.2,1.2);c.stroke()}glint(c,r*.3,-r*.35,r*.17);break}
+ case'lump':{const p=base(o.c,9,.8,1.2);for(let i=0;i<5;i++){c.strokeStyle=shade(o.c,.22);c.lineWidth=r*.025;c.beginPath();const a=rd()*6,k=r*.5;c.moveTo(Math.cos(a)*k,Math.sin(a)*k*.7);c.lineTo(Math.cos(a+.6)*k*.7,Math.sin(a+.6)*k*.6);c.stroke()}edge(c,p,lw);break}
+ case'sheets':{for(let i=5;i>=0;i--){const yy=r*(-.34+i*.15),w=r*(.92+rd()*.1);const top=[[-w,yy],[-w*.35,yy-r*.32],[w,yy-r*.2],[w*.45,yy+r*.18]];c.fillStyle=shade(o.c,-.25);const b=top.map(q=>[q[0],q[1]+r*.09]);poly(c,b);c.fill();edge(c,b,lw*.8);poly(c,top);c.fillStyle=shade(o.c,.12+(5-i)*.05);c.fill();edge(c,top,lw*.8)}if(o.shiny){glint(c,-r*.2,-r*.42,r*.16);glint(c,r*.45,-r*.45,r*.1);glint(c,r*.1,-r*.3,r*.08)}break}
+ case'cubes':{const k=o.c2.length?o.c2:[o.c,o.c,o.c];cube(c,-r*.42,r*.12,r*.42,k[0],lw);cube(c,r*.42,r*.02,r*.46,k[1],lw);cube(c,-r*.02,r*.42,r*.44,k[2],lw);glint(c,r*.4,-r*.3,r*.13);break}
+ case'rhomb':{const s=r*.78;const A=[-s,-s*.15],B=[s*.35,-s*.45],C=[s*1.1,s*.02],D=[-s*.25,s*.32],d=s*.6;poly(c,[A,B,C,D]);c.fillStyle=shade(o.c,.5);c.fill();poly(c,[A,D,[D[0]+s*.12,D[1]+d],[A[0]+s*.12,A[1]+d]]);c.fillStyle=shade(o.c,.05);c.fill();poly(c,[D,C,[C[0]+s*.12,C[1]+d],[D[0]+s*.12,D[1]+d]]);c.fillStyle=shade(o.c,-.14);c.fill();edge(c,[A,B,C,[C[0]+s*.12,C[1]+d],[D[0]+s*.12,D[1]+d],[A[0]+s*.12,A[1]+d]],lw);glint(c,s*.2,-s*.12,r*.14);break}
+ case'points':{if(o.solo){prism(c,0,r*.85,r*.8,r*1.75,.12,o.c,lw);glint(c,-r*.05,-r*.2,r*.16);break}
+  const h=o.short?1.1:1.65,L=o.slant?[[-.5,.7,.9],[.5,.5,-1],[0,1,.35],[.3,.75,.65]]:[[-.55,.75,-.6],[.55,.72,.6],[-.28,.9,-.26],[.3,.88,.28],[0,1,0]];
+  L.forEach(q=>prism(c,q[0]*r*.55,r*.72,r*(o.short?.56:.36),r*h*q[1],q[2],o.c,lw));const p=blob(r*.8,9,rd,.3).map(q=>[q[0],q[1]+r*.72]);facet(c,p,0,r*.6,o.short?'#a59a6a':'#8c87a0');edge(c,p,lw);glint(c,r*.03,-r*.45,r*.15);break}
+ case'nugget':{if(o.wire){for(let i=0;i<7;i++){c.beginPath();c.moveTo((i-3)*r*.18,r*.1);c.bezierCurveTo((i-3)*r*.35,-r*.6,(3-i)*r*.3,-r*.5,(i-3)*r*.27,-r*(.7+rd()*.2));c.strokeStyle=INK;c.lineWidth=r*.15;c.lineCap='round';c.stroke();c.strokeStyle=shade(o.c,i%2?.3:0);c.lineWidth=r*.08;c.stroke()}c.translate(0,r*.25);c.scale(.8,.7)}
+  const L=[[-.45,.15,.5],[.45,.2,.48],[.1,-.3,.52],[-.05,.35,.5],[0,.05,.55]];L.forEach(q=>{c.beginPath();c.arc(q[0]*r,q[1]*r,q[2]*r,0,7);c.fillStyle=INK;c.fill()});L.forEach(q=>{const g=c.createRadialGradient((q[0]-.16)*r,(q[1]-.2)*r,r*.03,q[0]*r,q[1]*r,q[2]*r);g.addColorStop(0,shade(o.c,.7));g.addColorStop(.45,o.c);g.addColorStop(1,shade(o.c,-.3));c.beginPath();c.arc(q[0]*r,q[1]*r,q[2]*r-lw,0,7);c.fillStyle=g;c.fill()});
+  if(o.c2.length)[[-.5,.4,.14],[.4,-.2,.12],[.5,.42,.1]].forEach(q=>{c.beginPath();c.ellipse(q[0]*r,q[1]*r,q[2]*r*1.5,q[2]*r,.4,0,7);c.fillStyle=o.c2[0];c.fill()});glint(c,-r*.18,-r*.32,r*.17);break}
+ case'bubbly':{const L=[];for(let i=0;i<15;i++){const a=i*2.4,k=Math.sqrt(i/15)*r*.68;L.push([Math.cos(a)*k,Math.sin(a)*k*.8,r*.3])}L.forEach(q=>{c.beginPath();c.arc(q[0],q[1],q[2]+lw,0,7);c.fillStyle=INK;c.fill()});L.reverse().forEach(q=>{const g=c.createRadialGradient(q[0]-r*.1,q[1]-r*.12,1,q[0],q[1],q[2]);g.addColorStop(0,'#dcd3da');g.addColorStop(.4,o.c);g.addColorStop(1,shade(o.c,-.4));c.beginPath();c.arc(q[0],q[1],q[2],0,7);c.fillStyle=g;c.fill()});break}
+ case'ball':{const p=[];for(let i=0;i<8;i++){const a=i*Math.PI/4+.39;p.push([Math.cos(a)*r*.88,Math.sin(a)*r*.88])}facet(c,p,0,0,o.c,1.1);const n=[];for(let i=0;i<4;i++){const a=i*Math.PI/2+.39;n.push([Math.cos(a)*r*.48,Math.sin(a)*r*.48])}facet(c,n,0,0,shade2(o.c,.18),.8);c.strokeStyle='rgba(43,27,61,.45)';c.lineWidth=lw*.5;n.forEach((q,i)=>{c.beginPath();c.moveTo(q[0],q[1]);c.lineTo(p[i*2][0],p[i*2][1]);c.stroke()});edge(c,n,lw*.5);edge(c,p,lw);glint(c,-r*.25,-r*.3,r*.16);break}
+ case'octa':{const T=[0,-r*.98],B=[0,r*.98],L=[-r*.82,0],M=[-r*.12,r*.2],Q=[r*.82,-r*.05];[[T,L,M,.42],[T,M,Q,.05],[B,L,M,-.12],[B,M,Q,-.32]].forEach(f=>{poly(c,f.slice(0,3));c.fillStyle=shade(o.c,f[3]);c.fill()});c.strokeStyle='rgba(43,27,61,.5)';c.lineWidth=lw*.5;c.beginPath();c.moveTo(...T);c.lineTo(...M);c.lineTo(...B);c.moveTo(...L);c.lineTo(...M);c.lineTo(...Q);c.stroke();edge(c,[T,Q,B,L],lw);glint(c,-r*.3,-r*.35,r*.2);if(id==='diamond'){glint(c,r*.3,r*.2,r*.12);glint(c,r*.35,-r*.45,r*.1)}break}
+ case'hexgem':{const w=o.tall?.6:.8,h=o.tall?.95:.72,X=[-w,-w*.45,w*.45,w].map(v=>v*r),t=-h*r,b=h*r,d=r*.2;[[0,1,-.12],[1,2,.22],[2,3,-.25]].forEach(f=>{const y0=f[0]===0?t:t+d,y1=f[0]===2?t:t+d;poly(c,[[X[f[0]],y0],[X[f[1]],y1],[X[f[1]],b+(y1-t)],[X[f[0]],b+(y0-t)]]);c.fillStyle=shade(o.c,f[2]);c.fill()});const tp=[[X[0],t],[X[1],t-d],[X[2],t-d],[X[3],t],[X[2],t+d],[X[1],t+d]];poly(c,tp);c.fillStyle=shade(o.c,.45);c.fill();edge(c,tp,lw*.6);edge(c,[[X[0],t],[X[1],t-d],[X[2],t-d],[X[3],t],[X[3],b],[X[2],b+d],[X[1],b+d],[X[0],b]],lw);glint(c,-r*.12,-r*.12,r*.18);break}
+ }
+ c.restore()}
+function shade2(hex,a){const m=shade(hex,a).match(/\d+/g).map(Number);return'#'+m.map(v=>v.toString(16).padStart(2,'0')).join('')}
+/* ============ SETUP ============ */
+const $=id=>document.getElementById(id),INK='#141c34',FD='"Russo One",Impact,"Arial Black",sans-serif',TAU=Math.PI*2;
+const rand=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const site=id=>SITES.find(s=>s.id===id);
+const EARTH=['creek','volcano','mountain','cave','mine','gems'],SPACE=['moon','belt','mars'];
+/* look, dangers and boss for each place. tier = how tough it is */
+const V={
+creek:{tier:1,bg:'ground',c:['#b9703f','#a45f33','#d08a52','#8a4d28'],wall:'#7a4022',ac:'#ffb347',hz:['gust'],warn:'Wind gusts push you sideways and roll boulders at you.',boss:{n:'CANYON CRUSHER',t:'golem',c:'#c08a58',e:'#ffcf3f',a:['fan','rocks','charge']}},
+volcano:{tier:2,bg:'ground',lava:1,c:['#3a2430','#2c1a26','#523240','#20121c'],wall:'#1b0f18',ac:'#ff7a2e',hz:['vent','vent','meteor'],warn:'Volcano craters erupt! When one glows, get away from it.',boss:{n:'MAGMA TITAN',t:'golem',c:'#4a3540',e:'#ff7a2e',a:['ring','vent','fan','rocks']}},
+mountain:{tier:3,bg:'ground',c:['#6a7296','#5a6186','#8890b3','#454b6d'],wall:'#383d5c',ac:'#a9c6ff',hz:['crush','gust'],warn:'Giant slabs slam in from the sides. Watch for red zones.',boss:{n:'THE PRESSURE MACHINE',t:'drill',c:'#7a86a8',e:'#ff5a4e',a:['crush','fan','spiral','charge']}},
+cave:{tier:3,bg:'ground',gem:1,c:['#2c2a5e','#232150','#3b3878','#1a183e'],wall:'#14122f',ac:'#c79bff',hz:['meteor','meteor'],warn:'Sharp crystals drop from the ceiling. Dodge the glowing lines.',boss:{n:'CRYSTAL GUARDIAN',t:'crystal',c:'#9a5fd0',e:'#7cf0ff',a:['spiral','ring','meteor','beam']}},
+mine:{tier:4,bg:'ground',c:['#47331f','#3a2917','#5c442b','#281b0e'],wall:'#1e1409',ac:'#ffcf3f',hz:['gate','crush'],warn:'Laser gates block the tunnel. Fly through the gap!',boss:{n:'IRON DRILLMASTER',t:'drill',c:'#b5823c',e:'#ffcf3f',a:['charge','fan','beam','summon']}},
+gems:{tier:5,bg:'ground',gem:1,c:['#4f193f','#401231','#6a2553','#2c0c22'],wall:'#1f0818',ac:'#ff6fa8',hz:['gate','meteor','vent'],warn:'Every kind of trap, all at once. This vault is guarded!',boss:{n:'DIAMOND QUEEN',t:'crystal',c:'#7ad8ff',e:'#ff5a9e',a:['spiral','beam','ring','meteor','fan']}},
+moon:{tier:1,bg:'ground',crat:1,c:['#6f7282','#626575','#878a9a','#4a4c5b'],wall:null,ac:'#dfe6ff',hz:['meteor'],warn:'Meteors streak down. Get off the glowing lines before they hit.',boss:{n:'CRATER KING',t:'golem',c:'#a3a6b8',e:'#7cf0ff',a:['rocks','fan','meteor']}},
+belt:{tier:3,bg:'space',c:['#05071c','#0c1238','#2a1f6b','#7a2f7e'],planet:'#d9a066',rings:1,ac:'#7cf0ff',hz:['swarm','swarm','meteor'],warn:'Asteroids everywhere! Big ones break into smaller ones.',boss:{n:'PIRATE MOTHERSHIP',t:'saucer',c:'#8c96b3',e:'#7ee87e',a:['spiral','summon','beam','fan']}},
+mars:{tier:4,bg:'ground',crat:1,c:['#a4492a','#8f3c22','#c2613a','#6b2a17'],wall:null,ac:'#ff9d6b',hz:['twister','vent','twister'],warn:'Dust devils pull you in, and volcanoes are erupting.',boss:{n:'RUST COLOSSUS',t:'golem',c:'#b0502e',e:'#7cf0ff',a:['rocks','ring','charge','beam']}},
+io:{tier:2,bg:'ground',lava:1,crat:1,c:['#c9a83a','#b8902c','#e2c95c','#8a5f1e'],wall:null,ac:'#ff7a2e',hz:['vent','vent','meteor','swarm'],warn:'Volcanoes everywhere, and it never ends. How long can you last?',boss:null}
+};
+const IO={id:'io',n:'Io Volcano Run',head:'Endless mode',rocks:[],lesson:'Io is a moon of Jupiter and the most volcanic place in the solar system. It has hundreds of volcanoes, and some shoot lava and gas into space!'};
+const PILOTS=[
+{id:'rosa',n:'Rosa',p:'Flies 15% faster',skin:'#e0a070',hair:'#7a2f1d',suit:'#ff5a4e'},
+{id:'leo',n:'Leo',p:'Shots hit 15% harder',skin:'#f3c9a0',hair:'#e0a638',suit:'#3f8cff'},
+{id:'nia',n:'Nia',p:'Scanner removes a wrong answer',skin:'#8a5434',hair:'#2a1a1a',suit:'#a06bff'},
+{id:'jin',n:'Jin',p:'Earns 25% more coins',skin:'#f0c59b',hair:'#1e1a26',suit:'#2fc79a'},
+{id:'kade',n:'Kade',p:'One extra armor block',skin:'#c98d62',hair:'#3a2a20',suit:'#ff9a3d'},
+{id:'bolt',n:'BOLT-7',p:'Ability recharges faster',bot:1,skin:'#b9c7d6',hair:'#b9c7d6',suit:'#8fa3b8'}];
+const SHIPS=[
+{id:'hopper',n:'Rock Hopper',d:'A balanced starter jet.',hp:5,spd:1,agi:1,cost:0,b:'#e8eef6',t:'#ffcf3f'},
+{id:'jetpack',n:'Jetpack Miner',d:'No ship at all! Tiny, quick and hard to hit.',hp:4,spd:1.15,agi:1.3,cost:0,b:'#f4f6fb',t:'#7cc4ff',r:9},
+{id:'tank',n:'Drill Tank',d:'Slow, but very tough.',hp:7,spd:.82,agi:.8,cost:0,b:'#8fa3b8',t:'#ff8a3d',r:17},
+{id:'dart',n:'Comet Dart',d:'The fastest racer in the belt.',hp:5,spd:1.35,agi:1.4,cost:400,b:'#ff6b5e',t:'#7a1020',r:11},
+{id:'mole',n:'Mega Mole',d:'Its nose drill hurts enemies it rams.',hp:8,spd:.95,agi:.95,cost:900,ram:1,b:'#c98a3a',t:'#5b3514',r:17},
+{id:'saucer',n:'Star Saucer',d:'Two orbs circle you and block bullets.',hp:6,spd:1.1,agi:1.3,cost:1600,orb:1,b:'#b8c4d6',t:'#7ee87e'},
+{id:'crystal',n:'Crystal Wing',d:'A free shield at the start of every wave.',hp:6,spd:1.15,agi:1.15,cost:2600,shield:1,b:'#b58cff',t:'#7cf0ff'},
+{id:'phoenix',n:'Gem Phoenix',d:'The legend. Fixes 1 armor every wave.',hp:8,spd:1.2,agi:1.2,cost:4500,regen:1,b:'#ffcf3f',t:'#ff5a4e'}];
+const TOOLS=[
+{id:'hammer',n:'Twin Hammers',d:'Two straight, steady shots.',cost:0,c:'#fff1a8'},
+{id:'chisel',n:'Chisel Spread',d:'A fan of sharp chips. Great for crowds.',cost:0,c:'#9dffb8'},
+{id:'laser',n:'Laser Drill',d:'Goes through everything in its path.',cost:0,c:'#7cf0ff'},
+{id:'pick',n:'Pickaxe Rockets',d:'They chase enemies and explode.',cost:700,c:'#ffb347'},
+{id:'diamond',n:'Diamond Drill',d:'Super fast. Diamond is number 10 in hardness!',cost:2200,c:'#e8fbff'}];
+const ABIL=[{id:'blast',n:'TNT Blast',s:'BLAST',d:'Clears all bullets and hurts everything.',cost:0,cd:18},{id:'shield',n:'Force Field',s:'SHIELD',d:'Nothing can hurt you for 5 seconds.',cost:350,cd:20},{id:'slow',n:'Time Freeze',s:'FREEZE',d:'Slows everything but you for 5 seconds.',cost:600,cd:20}];
+const UPS=[{id:'armor',n:'Extra armor',d:'One more block each level',max:4,cost:[200,450,900,1600]},{id:'power',n:'Stronger shots',d:'12% more damage each level',max:5,cost:[150,350,700,1200,2000]},{id:'magnet',n:'Coin magnet',d:'Pulls coins from farther away',max:3,cost:[120,300,700]}];
+const DIFF={easy:{n:'PILOT',hp:.8,b:.8,f:1.35,pay:1},normal:{n:'ACE',hp:1,b:1,f:1,pay:1.4},hard:{n:'LEGEND',hp:1.35,b:1.22,f:.75,pay:2}};
+
+/* ============ SAVE ============ */
+const KEY='rockQuestSave2',fresh=()=>({pilot:null,ship:'hopper',tool:'hammer',ab:'blast',own:['hopper','jetpack','tank','hammer','chisel','laser','blast'],up:{},coins:0,found:{},boss:{},diff:'normal',music:35,sfx:70,calm:false,ioBest:0,ioWave:0,best:0});
+let S=fresh();
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==='object')S=Object.assign(fresh(),s);else{const o=JSON.parse(localStorage.getItem('rockQuestSave1'));if(o&&o.found){S.found=o.found;S.coins=+o.coins||0}}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const still=()=>calm||S.calm,own=id=>S.own.includes(id),up=id=>S.up[id]||0;
+const pilot=()=>PILOTS.find(p=>p.id===S.pilot)||PILOTS[0],ship=()=>SHIPS.find(p=>p.id===S.ship)||SHIPS[0],tool=()=>TOOLS.find(p=>p.id===S.tool)||TOOLS[0],abil=()=>ABIL.find(p=>p.id===S.ab)||ABIL[0];
+const unlocked=id=>{for(const t of[EARTH,SPACE]){const i=t.indexOf(id);if(i>=0)return i===0||!!S.boss[t[i-1]]}return true};
+
+/* ============ SOUND ============ */
+let AC,MG,SG,NB;
+function audio(){if(!AC){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;AC=new A();MG=AC.createGain();SG=AC.createGain();MG.connect(AC.destination);SG.connect(AC.destination);NB=AC.createBuffer(1,AC.sampleRate*.6,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;vol();setInterval(music,90)}if(AC.state==='suspended')AC.resume()}
+function vol(){if(AC){MG.gain.value=S.music/100*.35;SG.gain.value=S.sfx/100*.6}}
+function tone(f,d,ty='sine',v=.15,to,dl=0,out){if(!AC||AC.state!=='running')return;const t=AC.currentTime+dl,o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(out||SG);o.start(t);o.stop(t+d)}
+function noise(d,v,f){if(!AC||AC.state!=='running')return;const t=AC.currentTime,s=AC.createBufferSource(),g=AC.createGain(),q=AC.createBiquadFilter();s.buffer=NB;q.type='lowpass';q.frequency.setValueAtTime(f,t);q.frequency.exponentialRampToValueAtTime(80,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(q).connect(g).connect(SG);s.start(t);s.stop(t+d)}
+const gap={};const sfx=n=>{const now=performance.now();if(now-(gap[n]||0)<(n==='shot'?70:45))return;gap[n]=now;
+ ({shot:()=>tone(720,.06,'square',.025,380),hit:()=>tone(260,.05,'square',.04,160),boom:()=>{noise(.3,.35,1400);tone(140,.25,'triangle',.2,45)},big:()=>{noise(.6,.7,2200);tone(95,.6,'sawtooth',.3,28)},coin:()=>{tone(980,.06,'triangle',.12);tone(1470,.12,'triangle',.12,null,.06)},power:()=>[440,660,880].forEach((f,i)=>tone(f,.12,'square',.07,null,i*.06)),hurt:()=>{noise(.25,.5,900);tone(300,.3,'sawtooth',.2,70)},good:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.2,'triangle',.2,null,i*.08)),bad:()=>tone(200,.35,'sawtooth',.14,90),warn:()=>{tone(620,.14,'square',.1);tone(620,.14,'square',.1,null,.22)},scan:()=>tone(500,.18,'sine',.15,1500),win:()=>[523,659,784,1047,784,1047,1319].forEach((f,i)=>tone(f,.26,'triangle',.2,null,i*.12)),lava:()=>noise(.5,.45,700)}[n]||(()=>{}))()};
+let mNext=0,mStep=0;function music(){if(!AC||AC.state!=='running'||!S.music||document.hidden)return;const now=AC.currentTime;if(mNext<now)mNext=now+.05;
+ while(mNext<now+.25){const boss=G&&G.boss,run=G&&!paused,sp=boss?.125:run?.15:.24,roots=boss?[82.4,82.4,98,77.8]:[110,87.3,130.8,98],r=roots[(mStep>>4)%4],i=mStep%16,dl=mNext-now,ar=[1,1.5,2,2.4,3,2.4,2,1.5];
+  if(run||boss){if(i%2===0)tone(r,.12,'sawtooth',.16,null,dl,MG);if(i%4===0)tone(120,.1,'sine',.5,40,dl,MG)}else if(i%8===0)tone(r,.9,'triangle',.25,null,dl,MG);
+  if(!run||i%2===1||boss)tone(r*2*ar[(i+(mStep>>5))%8],.13,'triangle',.13,null,dl,MG);mNext+=sp;mStep++}}
+function hush(){try{speechSynthesis.cancel()}catch(e){}}
+function speak(t){try{hush();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.95;speechSynthesis.speak(u)}catch(e){}}
+
+/* ============ SPRITES (pictures are drawn once, shaded, then reused) ============ */
+const cv=$('c'),MAIN=cv.getContext('2d');let ctx=MAIN,W=800,H=800,SC=1,sprites={};
+function spr(key,s,fn,lit=1){let o=sprites[key];if(o)return o;const k=Math.min(3,SC*1.15),e=document.createElement('canvas');e.width=e.height=Math.ceil(s*2*k);const c=e.getContext('2d');c.scale(k,k);c.translate(s,s);c.lineJoin='round';fn(c);
+ if(lit){c.globalCompositeOperation='source-atop';let g=c.createRadialGradient(-s*.35,-s*.45,s*.05,-s*.1,-s*.1,s*1.05);g.addColorStop(0,'rgba(255,255,255,.42)');g.addColorStop(.35,'rgba(255,255,255,.06)');g.addColorStop(.65,'rgba(8,8,40,.16)');g.addColorStop(1,'rgba(5,5,30,.62)');c.fillStyle=g;c.fillRect(-s,-s,s*2,s*2)}
+ return sprites[key]={e,s}}
+function put(o,x,y,a=0,k=1,al=1){ctx.save();ctx.translate(x,y);if(a)ctx.rotate(a);if(k!==1)ctx.scale(k,k);if(al<1)ctx.globalAlpha*=al;ctx.drawImage(o.e,-o.s,-o.s,o.s*2,o.s*2);ctx.restore()}
+function flash(o){return sprites[o.fk||(o.fk='f'+Math.random())]||(sprites[o.fk]=(()=>{const e=document.createElement('canvas');e.width=o.e.width;e.height=o.e.height;const c=e.getContext('2d');c.drawImage(o.e,0,0);c.globalCompositeOperation='source-atop';c.fillStyle='rgba(255,255,255,.75)';c.fillRect(0,0,e.width,e.height);return{e,s:o.s}})())}
+const rgba=(h,a)=>{const n=parseInt(h.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`};
+const glowS=c=>spr('g'+c,32,x=>{const g=x.createRadialGradient(0,0,0,0,0,32);g.addColorStop(0,rgba(c,.95));g.addColorStop(.3,rgba(c,.42));g.addColorStop(1,rgba(c,0));x.fillStyle=g;x.fillRect(-32,-32,64,64)},0);
+function glow(x,y,r,c,a=1){ctx.globalCompositeOperation='lighter';put(glowS(c),x,y,0,r/32,a);ctx.globalCompositeOperation='source-over'}
+const fs=(c,f,w=2.5)=>{c.fillStyle=f;c.fill();if(w){c.strokeStyle=INK;c.lineWidth=w;c.stroke()}};
+const P2=(c,p,f,w)=>{poly(c,p);fs(c,f,w)},mir=p=>p.concat(p.slice().reverse().map(q=>[-q[0],q[1]]));
+const el2=(c,x,y,a,b,f,w)=>{c.beginPath();c.ellipse(x,y,a,b,0,0,7);fs(c,f,w)};
+
+function shipArt(c,id,pl){const s=SHIPS.find(q=>q.id===id),b=s.b,t=s.t,g=pl.suit;
+ if(id==='hopper'){P2(c,mir([[0,-32],[6,-12],[30,9],[30,16],[10,11],[9,24],[0,22]]),b);P2(c,[[30,9],[24,4],[24,14],[30,16]],t);P2(c,[[-30,9],[-24,4],[-24,14],[-30,16]],t);el2(c,0,-10,4.5,9,g,2)}
+ if(id==='dart'){P2(c,mir([[0,-34],[4,-10],[18,18],[20,28],[7,20],[0,24]]),b);P2(c,mir([[0,-34],[2.5,-22],[0,-18]]),t,1.5);P2(c,[[12,8],[18,18],[20,28],[13,22]],t,2);P2(c,[[-12,8],[-18,18],[-20,28],[-13,22]],t,2);el2(c,0,-6,4,8,g,2)}
+ if(id==='tank'){for(const k of[-1,1]){c.beginPath();c.roundRect(k*22-8,-16,16,42,5);fs(c,shade2(b,-.35));for(let i=0;i<5;i++){c.fillStyle=INK;c.fillRect(k*22-8,-11+i*8,16,2.5)}}P2(c,mir([[0,-20],[13,-17],[17,4],[14,25],[0,25]]),b);P2(c,mir([[0,-38],[9,-18],[0,-16]]),'#d5dbe6');c.beginPath();c.moveTo(-5,-24);c.lineTo(4,-27);c.moveTo(-7,-19);c.lineTo(7,-22);c.stroke();el2(c,0,2,7,9,g,2);c.fillStyle=t;c.fillRect(-12,17,24,4)}
+ if(id==='mole'){P2(c,mir([[0,-18],[16,-14],[26,8],[22,22],[10,27],[0,27]]),b);P2(c,mir([[0,-40],[13,-15],[0,-13]]),'#dfe5ef');c.beginPath();c.moveTo(-4,-28);c.lineTo(6,-32);c.moveTo(-8,-21);c.lineTo(9,-25);c.moveTo(-10,-16);c.lineTo(11,-19);c.stroke();for(const k of[-1,1]){P2(c,[[k*20,-4],[k*35,-10],[k*36,2],[k*24,10]],t)}el2(c,0,-1,7,8,g,2);c.strokeStyle=t;c.lineWidth=4;c.beginPath();c.moveTo(-14,17);c.lineTo(14,17);c.stroke()}
+ if(id==='saucer'){el2(c,0,0,31,28,b);el2(c,0,0,23,20,shade2(b,-.25),2);for(let i=0;i<8;i++){const a=i/8*TAU;el2(c,Math.cos(a)*27,Math.sin(a)*24,2.8,2.8,t,1.2)}el2(c,0,0,12,11,g,2.5)}
+ if(id==='crystal'){for(const k of[-1,1]){P2(c,[[k*5,-8],[k*34,2],[k*24,12],[k*7,14]],b);P2(c,[[k*5,-8],[k*34,2],[k*16,4]],shade2(b,.4),0);P2(c,[[k*8,10],[k*20,30],[k*6,20]],t,2)}P2(c,mir([[0,-36],[8,-10],[6,20],[0,26]]),shade2(b,.25));P2(c,[[0,-36],[8,-10],[6,20],[0,26]],b,0);el2(c,0,-8,4,8,g,2)}
+ if(id==='phoenix'){for(const k of[-1,1]){P2(c,[[k*5,-10],[k*22,-18],[k*37,-4],[k*30,2],[k*33,10],[k*23,9],[k*22,18],[k*13,13],[k*6,14]],t);P2(c,[[k*5,-10],[k*20,-12],[k*28,-3],[k*17,3],[k*6,8]],b,0)}P2(c,mir([[0,-34],[7,-14],[7,14],[13,32],[4,25],[0,36]]),b);P2(c,mir([[0,-34],[3,-24],[0,-20]]),'#ff8a3d',1.5);el2(c,0,-9,4,7,g,2)}
+ if(id==='jetpack'){c.lineCap='round';const L=(p,w)=>{c.strokeStyle=INK;c.lineWidth=w+4;c.beginPath();p.forEach((q,i)=>i?c.lineTo(...q):c.moveTo(...q));c.stroke();c.strokeStyle=b;c.lineWidth=w;c.stroke()};
+  L([[-5,10],[-9,22],[-7,30]],8);L([[5,10],[10,20],[9,29]],8);L([[-9,-4],[-19,-8],[-17,-20]],7);L([[9,-4],[19,-6],[17,-19]],7);el2(c,-17,-21,4.5,4.5,g,2);el2(c,17,-20,4.5,4.5,g,2);
+  c.beginPath();c.roundRect(-12,-9,24,25,8);fs(c,b);for(const k of[-1,1]){c.beginPath();c.roundRect(k*6-5,-6,10,22,4);fs(c,g,2)}c.fillStyle=t;c.fillRect(-9,3,18,4);el2(c,0,-16,12,11.5,b);c.beginPath();c.ellipse(0,-20,8.5,6,0,0,7);fs(c,'#ffb52e',2)}}
+const shipS=(id=S.ship)=>spr('ship'+id+S.pilot,42,c=>shipArt(c,id,pilot()));
+function pilotArt(c,p){ /* helmet portrait */
+ P2(c,[[-40,46],[-34,26],[-14,18],[14,18],[34,26],[40,46]],p.suit,3);c.beginPath();c.roundRect(-20,16,40,11,5);fs(c,'#dfe6f2',3);
+ el2(c,0,-8,31,31,'#f1f4fa',3);c.save();c.beginPath();c.roundRect(-23,-26,46,36,16);c.clip();c.fillStyle='#1c2a55';c.fillRect(-30,-30,60,50);
+ if(p.bot){c.fillStyle='#24314f';c.fillRect(-30,-30,60,50);c.fillStyle='#7cf0ff';c.shadowColor='#7cf0ff';c.shadowBlur=8;c.beginPath();c.roundRect(-15,-13,11,7,2);c.roundRect(4,-13,11,7,2);c.fill();c.fillRect(-8,1,16,2.5);c.shadowBlur=0}
+ else{c.fillStyle=p.skin;c.beginPath();c.ellipse(0,-4,16,18,0,0,7);c.fill();c.fillStyle=p.hair;c.beginPath();c.moveTo(-19,2);c.quadraticCurveTo(-22,-28,2,-27);c.quadraticCurveTo(22,-26,18,0);c.quadraticCurveTo(15,-15,6,-16);c.lineTo(-4,-11);c.quadraticCurveTo(-14,-12,-19,2);c.fill();
+  c.fillStyle='#fff';c.beginPath();c.ellipse(-6,-4,4,3,0,0,7);c.ellipse(7,-4,4,3,0,0,7);c.fill();c.fillStyle='#1a1430';c.beginPath();c.arc(-5,-4,2.2,0,7);c.arc(8,-4,2.2,0,7);c.fill();c.strokeStyle=shade(p.hair,-.2);c.lineWidth=2.4;c.beginPath();c.moveTo(-11,-10);c.lineTo(-2,-8.5);c.moveTo(12,-10);c.lineTo(3,-8.5);c.stroke();c.strokeStyle='#7a3020';c.lineWidth=2;c.beginPath();c.moveTo(-3,6);c.quadraticCurveTo(3,8,7,4.5);c.stroke()}
+ c.fillStyle='rgba(160,210,255,.2)';c.fillRect(-30,-30,60,50);c.fillStyle='rgba(255,255,255,.35)';poly(c,[[-20,-26],[-9,-26],[-20,0],[-26,0]]);c.fill();c.restore();c.beginPath();c.roundRect(-23,-26,46,36,16);c.strokeStyle=p.suit;c.lineWidth=5;c.stroke();c.strokeStyle=INK;c.lineWidth=2;c.stroke();
+ el2(c,-31,-8,5,9,p.suit,3);el2(c,31,-8,5,9,p.suit,3)}
+/* enemies: rock pirates */
+const EN={
+ scout:{hp:2,r:16,sc:50},ram:{hp:3,r:16,sc:80},gunner:{hp:6,r:19,sc:120},spinner:{hp:11,r:21,sc:200},sniper:{hp:7,r:18,sc:180},bomber:{hp:18,r:27,sc:300}};
+function enemyArt(c,t,a){const d='#39415f',m='#5d6788';
+ if(t==='scout'){P2(c,mir([[0,22],[6,4],[24,-12],[18,-18],[6,-14],[0,-16]]),d);P2(c,mir([[0,22],[4,8],[0,4]]),a,1.5);el2(c,0,-4,4,6,a,2)}
+ if(t==='ram'){P2(c,mir([[0,26],[9,6],[14,-14],[6,-20],[0,-16]]),a);P2(c,mir([[0,26],[5,12],[0,9]]),'#e9edf5',2);el2(c,0,-5,5,5,d,2)}
+ if(t==='gunner'){P2(c,mir([[0,14],[10,12],[28,2],[28,-10],[12,-14],[0,-20]]),m);for(const k of[-1,1]){c.beginPath();c.roundRect(k*18-3.5,-2,7,24,2);fs(c,d)}el2(c,0,-3,8,8,a,2.5)}
+ if(t==='spinner'){for(let i=0;i<6;i++){const q=i/6*TAU;c.save();c.rotate(q);P2(c,[[-6,-12],[0,-29],[6,-12]],a,2.5);c.restore()}el2(c,0,0,18,18,m);el2(c,0,0,9,9,d,2);el2(c,0,0,4.5,4.5,a,0)}
+ if(t==='sniper'){c.beginPath();c.roundRect(-3.5,0,7,32,2);fs(c,'#e9edf5');P2(c,mir([[0,12],[9,8],[20,-18],[8,-12],[0,-22]]),d);el2(c,0,-3,5.5,5.5,'#ff5a4e',2)}
+ if(t==='bomber'){P2(c,mir([[0,24],[13,20],[38,2],[38,-10],[14,-12],[10,-28],[0,-26]]),m);for(const k of[-1,1]){el2(c,k*22,2,6,9,d,2.5)}P2(c,mir([[0,24],[8,20],[5,8],[0,8]]),a,2);el2(c,0,-6,8,10,d,2.5)}}
+const enS=(t,a)=>spr('e'+t+a,42,c=>enemyArt(c,t,a));
+const roidS=(v,col)=>spr('r'+v+col,50,c=>{const rd=rng(v*77+3),n=13,p=[];for(let i=0;i<n;i++){const a=i/n*TAU,k=38+rd()*10;p.push([Math.cos(a)*k,Math.sin(a)*k*(.86+v%3*.07)])}poly(c,p);c.fillStyle=col;c.fill();c.save();c.clip();for(let i=0;i<70;i++){c.fillStyle=rd()>.5?'rgba(255,255,255,.10)':'rgba(0,0,0,.14)';c.beginPath();c.ellipse(rd()*96-48,rd()*96-48,2+rd()*7,1+rd()*5,rd()*3,0,7);c.fill()}
+ for(let i=0;i<5;i++){const x=rd()*62-31,y=rd()*62-31,r=4+rd()*8;c.fillStyle='rgba(0,0,0,.32)';c.beginPath();c.arc(x,y,r,0,7);c.fill();c.strokeStyle='rgba(255,255,255,.28)';c.lineWidth=1.8;c.beginPath();c.arc(x,y,r,.3,2.6);c.stroke()}c.restore();poly(c,p);c.strokeStyle=INK;c.lineWidth=3;c.stroke()});
+const stoneS=(id,col)=>spr('m'+id+col,74,c=>{const rd=rng(hash(id)+1),p=blob(66,13,rd,.93);facet(c,p,-8,-14,col,1.1);c.save();poly(c,p);c.clip();for(let i=0;i<40;i++){c.fillStyle=rd()>.5?'rgba(255,255,255,.08)':'rgba(0,0,0,.13)';c.beginPath();c.arc(rd()*130-65,rd()*130-65,2+rd()*8,0,7);c.fill()}c.restore();
+ for(let i=0;i<6;i++){const a=i/6*TAU+rd()*.6,k=22+rd()*20;c.save();c.translate(Math.cos(a)*k,Math.sin(a)*k*.9);c.rotate(a+Math.PI/2);const s=8+rd()*7;poly(c,[[-s*.6,s*.5],[-s*.5,-s*.6],[0,-s*1.4],[s*.55,-s*.5],[s*.5,s*.6]]);c.fillStyle=shade(R[id].c,.12);c.fill();poly(c,[[0,-s*1.4],[s*.55,-s*.5],[s*.5,s*.6],[0,0]]);c.fillStyle=shade(R[id].c,-.18);c.fill();c.strokeStyle=INK;c.lineWidth=2;poly(c,[[-s*.6,s*.5],[-s*.5,-s*.6],[0,-s*1.4],[s*.55,-s*.5],[s*.5,s*.6]]);c.stroke();c.restore()}edge(c,p,4)});
+function bossArt(c,b){const m=b.c,e=b.e,d=shade2(m,-.45);
+ if(b.t==='golem'){const rd=rng(9),part=(x,y,r,n,q=.95)=>{c.save();c.translate(x,y);const p=blob(r,n,rd,q);facet(c,p,-r*.2,-r*.25,m,1.3);edge(c,p,4);c.restore()};part(-86,8,36,9);part(86,8,36,9);part(-104,48,26,8);part(104,48,26,8);part(0,0,74,13);
+  c.strokeStyle=e;c.lineWidth=4;c.shadowColor=e;c.shadowBlur=14;for(const q of[[[-52,-20],[-34,-32],[-20,-52]],[[50,-24],[36,-40],[14,-58]],[[-58,20],[-42,30],[-36,48]],[[56,18],[44,34],[34,40]],[[-104,40],[-96,52],[-104,60]],[[104,40],[96,52],[104,60]]]){c.beginPath();q.forEach((z,i)=>i?c.lineTo(...z):c.moveTo(...z));c.stroke()}
+  c.shadowBlur=0;P2(c,[[-42,-18],[-10,-4],[-14,8],[-36,2]],'#0d0a18',3);P2(c,[[42,-18],[10,-4],[14,8],[36,2]],'#0d0a18',3);c.shadowColor=e;c.shadowBlur=14;el2(c,-24,-2,6,5,e,0);el2(c,24,-2,6,5,e,0);c.shadowBlur=0;P2(c,[[-34,26],[-22,34],[-12,26],[0,35],[12,26],[22,34],[34,26],[26,50],[0,56],[-26,50]],'#0d0a18',3)}
+ if(b.t==='drill'){for(const k of[-1,1]){c.beginPath();c.roundRect(k*70-20,-48,40,96,8);fs(c,d,4);for(let i=0;i<8;i++){c.fillStyle='rgba(0,0,0,.45)';c.fillRect(k*70-20,-42+i*12,40,4)}c.beginPath();c.roundRect(k*42-7,8,14,48,3);fs(c,'#cfd6e4',3)}P2(c,mir([[0,-60],[34,-56],[52,-20],[44,26],[22,38],[0,38]]),m,4);for(let i=0;i<4;i++)for(const k of[-1,1])el2(c,k*(16+i*8),-46+i*10,2.4,2.4,d,0);c.fillStyle=e;c.beginPath();c.roundRect(-30,-22,60,16,8);fs(c,e,3);c.fillStyle='#fff';c.fillRect(-20,-18,14,4);P2(c,mir([[0,14],[26,14],[22,32],[0,32]]),d,3)}
+ if(b.t==='crystal'){for(let i=0;i<9;i++){const a=i/9*TAU;c.save();c.rotate(a);const L=i%3===0?100:76;P2(c,[[-16,-30],[-13,-L+16],[0,-L],[0,-30]],shade2(m,.35),0);P2(c,[[16,-30],[13,-L+16],[0,-L],[0,-30]],shade2(m,-.15),0);poly(c,[[-16,-30],[-13,-L+16],[0,-L],[13,-L+16],[16,-30]]);c.strokeStyle=INK;c.lineWidth=4;c.stroke();c.restore()}const p=[];for(let i=0;i<9;i++)p.push([Math.cos(i/9*TAU)*47,Math.sin(i/9*TAU)*47]);facet(c,p,0,0,m,1.2);edge(c,p,4);el2(c,0,0,27,18,'#fff',3);el2(c,0,0,14,16,e,2.5);el2(c,0,0,5,13,'#140a24',0)}
+ if(b.t==='saucer'){for(const k of[-1,1]){P2(c,[[k*70,-14],[k*116,8],[k*108,38],[k*86,22],[k*66,24]],d,4);c.beginPath();c.roundRect(k*98-6,22,12,34,3);fs(c,'#cfd6e4',3)}el2(c,0,0,88,60,m,4);el2(c,0,0,70,45,shade2(m,-.25),3);for(let i=0;i<12;i++){const a=i/12*TAU;el2(c,Math.cos(a)*79,Math.sin(a)*52,5,5,e,2)}el2(c,0,-6,38,28,shade2(m,.2),3);el2(c,0,-6,27,19,'#1c2a40',3);c.fillStyle='#fff8ec';c.beginPath();c.arc(0,-9,10,0,7);c.fill();c.fillRect(-6,-3,12,7);c.fillStyle='#1c2a40';c.beginPath();c.arc(-4,-9,2.8,0,7);c.arc(4,-9,2.8,0,7);c.fill();c.fillRect(-1,-1,2,5);c.fillRect(-4.5,-1,1.6,5);c.fillRect(3,-1,1.6,5)}}
+const bossS=b=>spr('b'+b.n,136,c=>bossArt(c,b));
+
+/* ============ BACKGROUND ============ */
+let BG={};
+function wrap(c,h,y,r,f){f(y);if(y-r<0)f(y+h);if(y+r>h)f(y-h)}
+function blot(c,x,y,r,col,a){const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,rgba(col,a));g.addColorStop(1,rgba(col,0));c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)}
+function planet(col,ring){return spr('pl'+col+(ring||''),190,c=>{if(ring){c.save();c.rotate(-.35);c.scale(1,.28);c.strokeStyle=rgba(col,.55);c.lineWidth=20;c.beginPath();c.arc(0,0,160,0,7);c.stroke();c.strokeStyle='rgba(255,240,210,.35)';c.lineWidth=7;c.beginPath();c.arc(0,0,180,0,7);c.stroke();c.restore()}
+ c.save();c.beginPath();c.arc(0,0,112,0,7);c.clip();c.fillStyle=col;c.fillRect(-120,-120,240,240);const rd=rng(hash(col));for(let i=0;i<15;i++){c.fillStyle=rgba(shade2(col,rd()>.5?.35:-.3),.4);const y=-112+i*16;c.beginPath();c.moveTo(-120,y);c.bezierCurveTo(-40,y+rd()*18-9,40,y+rd()*18-9,120,y);c.lineTo(120,y+5+rd()*9);c.bezierCurveTo(40,y+rd()*16,-40,y+rd()*16,-120,y+8);c.fill()}
+ const g=c.createRadialGradient(-45,-50,10,0,0,125);g.addColorStop(0,'rgba(255,255,255,.35)');g.addColorStop(.45,'rgba(0,0,0,.05)');g.addColorStop(.85,'rgba(3,4,24,.8)');g.addColorStop(1,'rgba(3,4,24,.95)');c.fillStyle=g;c.fillRect(-120,-120,240,240);c.restore();
+ if(ring){c.save();c.rotate(-.35);c.scale(1,.28);c.strokeStyle=rgba(shade2(col,.3),.8);c.lineWidth=20;c.beginPath();c.arc(0,0,160,.1,Math.PI-.1);c.stroke();c.restore()}},0)}
+function makeBG(id){const v=V[id]||V.belt,h=Math.ceil(H*1.4),mk=()=>{const e=document.createElement('canvas'),k=Math.min(1.5,SC);e.width=Math.ceil(W*k);e.height=Math.ceil(h*k);const c=e.getContext('2d');c.scale(e.width/W,e.height/h);return[e,c]},rd=rng(hash(id)),A=W*h/6e5;BG={id,h,v,wall:null};
+ const[e,c]=mk();BG.a=e;c.fillStyle=v.c[0];c.fillRect(0,0,W,h);
+ if(v.bg==='space'){for(let i=0;i<16*A;i++){const x=rd()*W,y=rd()*h,r=120+rd()*220,q=v.c[1+rd()*3|0];wrap(c,h,y,r,Y=>blot(c,x,Y,r,q,.38))}for(let i=0;i<170*A;i++){c.fillStyle=`rgba(255,255,255,${.25+rd()*.6})`;c.beginPath();c.arc(rd()*W,rd()*h,.5+rd()*1.3,0,7);c.fill()}}
+ else{for(let i=0;i<60*A;i++){const x=rd()*W,y=rd()*h,r=40+rd()*130,q=v.c[1+rd()*3|0];wrap(c,h,y,r,Y=>blot(c,x,Y,r,q,.5))}
+  for(let i=0;i<190*A;i++){const x=rd()*W,y=10+rd()*(h-20),s=2+rd()*6;c.fillStyle=rgba(v.c[3],.5);c.beginPath();c.ellipse(x+1.5,y+2,s,s*.7,0,0,7);c.fill();c.fillStyle=rgba(v.c[2],.7);c.beginPath();c.ellipse(x,y,s*.85,s*.55,0,0,7);c.fill()}
+  if(v.lava)for(let i=0;i<9*A;i++){let x=rd()*W,y=40+rd()*(h-230),a=rd()*3;const p=[[x,y]];for(let j=0;j<8;j++){a+=rd()*1.6-.8;x+=Math.cos(a)*26;y+=Math.abs(Math.sin(a))*22;p.push([x,y])}for(const[w,q,b]of[[15,v.c[3],.8],[8,'#ff5a1e',.9],[3,'#ffe27a',1]]){c.strokeStyle=rgba(q,b);c.lineWidth=w;c.lineJoin=c.lineCap='round';c.beginPath();p.forEach((z,k)=>k?c.lineTo(...z):c.moveTo(...z));c.stroke()}}
+  else if(!v.crat)for(let i=0;i<13*A;i++){let x=rd()*W,y=30+rd()*(h-140),a=rd()*6;c.lineCap='round';const p=[[x,y]];for(let j=0;j<6;j++){a+=rd()-.5;x+=Math.cos(a)*24;y+=Math.abs(Math.sin(a))*14;p.push([x,y])}for(const[o,q]of[[2.5,v.c[2]],[0,v.c[3]]]){c.strokeStyle=rgba(q,.75);c.lineWidth=3;c.beginPath();p.forEach((z,k)=>k?c.lineTo(z[0],z[1]+o):c.moveTo(z[0],z[1]+o));c.stroke()}}
+  if(v.crat)for(let i=0;i<22*A;i++){const r=8+rd()*rd()*62,x=rd()*W,y=r+8+rd()*(h-2*r-16);c.fillStyle=rgba(v.c[2],.8);c.beginPath();c.arc(x,y,r*1.14,0,7);c.fill();const g=c.createRadialGradient(x+r*.3,y+r*.35,r*.1,x,y,r);g.addColorStop(0,v.c[0]);g.addColorStop(1,v.c[3]);c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
+  if(v.gem)for(let i=0;i<16*A;i++){const x=rd()*W,y=60+rd()*(h-120);for(let j=0;j<3;j++)prism(c,x+j*9,y+rd()*6,11,26+rd()*26,(j-1)*.45+rd()*.3,id==='cave'?['#9a5fd0','#5aa7e0','#5cc3a5'][j]:['#e0173f','#2350c9','#12a05c'][j],1.8)}
+  c.fillStyle='rgba(6,6,28,.3)';c.fillRect(0,0,W,h)}
+ if(v.wall){const[f,d]=mk();BG.wall=f;const n=Math.round(h/46);for(const s of[0,1]){const w=[];for(let i=0;i<n;i++)w.push(10+rd()*(W*.045+14));for(const[o,q]of[[9,shade2(v.wall,.25)],[0,v.wall]]){d.fillStyle=q;d.beginPath();d.moveTo(s?W:0,0);for(let i=0;i<=n;i++){const z=w[i%n]+o;d.lineTo(s?W-z:z,i/n*h)}d.lineTo(s?W:0,h);d.fill()}}}}
+const STARS=Array.from({length:70},()=>({x:Math.random(),y:Math.random(),z:.3+Math.random()}));
+function drawBG(dt,spd){if(!BG.a)return;BG.y=((BG.y||0)+dt*spd*42)%BG.h;const y=BG.y;ctx.drawImage(BG.a,0,y,W,BG.h);ctx.drawImage(BG.a,0,y-BG.h+.5,W,BG.h);
+ if(BG.v.planet){BG.p=((BG.p||H*.35)+dt*spd*7)%(H+420);put(planet(BG.v.planet,BG.v.rings),W*.78,BG.p-200,0,Math.min(1,W/800))}
+ if(BG.v.bg==='space')for(const s of STARS){s.y+=dt*spd*s.z*.14;if(s.y>1){s.y=0;s.x=Math.random()}ctx.fillStyle=`rgba(210,225,255,${s.z*.7})`;ctx.fillRect(s.x*W,s.y*H,1.6,2+s.z*7*spd)}
+ if(BG.wall){const w=(y*1.7)%BG.h;ctx.drawImage(BG.wall,0,w,W,BG.h);ctx.drawImage(BG.wall,0,w-BG.h+.5,W,BG.h)}}
+/* ============ GAME STATE ============ */
+let G=null,P=null,T=0,paused=false,keys={},ptr=null,menuT=0;
+const DF=()=>DIFF[S.diff]||DIFF.normal,TI=()=>G.endless?Math.min(6,1+G.wave*.45):G.v.tier;
+function resize(){const vw=innerWidth,vh=innerHeight,d=Math.min(2,devicePixelRatio||1);cv.width=vw*d;cv.height=vh*d;const k=clamp(Math.sqrt(vw*vh/640000),.62,1.7),oW=W,oH=H;W=vw/k;H=vh/k;SC=k*d;sprites={};if(P){P.x*=W/oW;P.y*=H/oH;P.tx=P.x;P.ty=P.y}if(G){for(const l of[G.en,G.eb,G.it,G.ro,G.hz])for(const o of l)if(o.x!=null)o.x*=W/oW;if(G.stone){G.stone.x*=W/oW;G.stone.x0=G.stone.x}if(G.boss)G.boss.x*=W/oW}makeBG(G?G.id:'belt');HUDk=''}
+function start(id,wave=1,got=[]){audio();const v=V[id],s=id==='io'?IO:site(id),sh=ship(),mx=sh.hp+up('armor')+(pilot().id==='kade'?1:0);
+ P={x:W/2,y:H+60,vx:0,vy:0,tx:W/2,ty:H*.76,hp:mx,max:mx,inv:2.5,lv:wave>1?2:1,cd:0,ab:0,force:0,slow:0,sh:0,tilt:0,r:sh.r||14,orb:0};
+ G={id,v,s,endless:id==='io',wave:wave-1,t:0,en:[],pb:[],eb:[],it:[],fx:[],hz:[],ro:[],stone:null,got:got.slice(),queue:shuffle(s.rocks.filter(r=>!got.includes(r))),boss:null,score:0,combo:0,mult:1,kills:0,run:0,shake:0,state:'play',dl:0};
+ makeBG(id);closeOv();$('hud').hidden=false;$('ab').hidden=false;HUDk='';nextWave()}
+function nextWave(){G.wave++;G.t=0;const w=G.wave;G.spT=2.2;G.hzT=6;G.roT=2;G.stT=G.endless?7:4;
+ if(ship().shield)P.sh=1;if(ship().regen&&P.hp<P.max)P.hp++;
+ const bossT=G.endless?w%4===0:w>3;
+ if(bossT){G.quota=0;G.stones=0;spawnBoss();return}
+ G.quota=Math.round((9+w*3+TI()*2)*clamp(W/800,.75,1.2));G.stones=G.endless?1:Math.max(0,Math.min(G.queue.length,2*w-G.got.length));
+ banner('WAVE '+w,G.endless?'Survive!':'Crack open '+(G.stones===1?'the mystery stone':G.stones+' mystery stones'));sfx('power')}
+let banT;function banner(a,b,t=2.2){const e=$('ban');e.textContent=a;if(b){const s=document.createElement('small');s.textContent=b;e.append(s)}e.style.opacity=1;clearTimeout(banT);banT=setTimeout(()=>e.style.opacity=0,t*1000)}
+
+/* ============ SPAWNING ============ */
+function enemy(t,x,y,o={}){const e=EN[t],h=e.hp*DF().hp*(1+TI()*.13);G.en.push(Object.assign({t,x,y,x0:x,hp:h,mx:h,r:e.r,a:0,s:rand(0,9),cd:rand(.8,2)*DF().f,age:0,hy:rand(H*.1,H*.32),fl:0},o))}
+function squad(){const t=TI(),types=['scout','scout','gunner'];if(t>=2||G.wave>1)types.push('ram','gunner');if(t>=2)types.push('spinner');if(t>=3||(t>=2&&G.wave>2))types.push('sniper','spinner');if(t>=3||G.wave>2)types.push('bomber');
+ const k=pick(types),m=50;let n=1;
+ if(k==='scout'){n=4+(Math.random()*2|0);const x=rand(m+90,W-m-90),f=Math.random()<.5;for(let i=0;i<n;i++)f?enemy(k,x,-30-i*46,{amp:rand(60,100),s:0}):enemy(k,clamp(x+(i-(n-1)/2)*46,m,W-m),-30-Math.abs(i-(n-1)/2)*34,{amp:26,s:0})}
+ else if(k==='ram'){n=2;for(let i=0;i<n;i++)enemy(k,rand(m,W-m),-40-i*70)}
+ else if(k==='gunner'){n=W>700&&t>1?3:2;for(let i=0;i<n;i++)enemy(k,W*(i+1)/(n+1)+rand(-40,40),-40-i*30)}
+ else{enemy(k,rand(m+30,W-m-30),-50);n=k==='bomber'?3:2}
+ G.quota-=n}
+function roid(sz,x,y,vx,vy){const r=[16,28,46][sz];G.ro.push({x:x??rand(30,W-30),y:y??-60,vx:vx??rand(-35,35),vy:vy??rand(90,170),r,sz,hp:[2,6,15][sz]*(1+TI()*.1),a:rand(0,6),w:rand(-1.6,1.6),v:Math.random()*6|0,fl:0})}
+const roidCol=()=>G.v.bg==='space'?'#7d7788':shade2(G.v.c[2],.12);
+function hazard(k){const D=DF(),z=G.hz;
+ if(k==='vent'){const n=W>750?2:1;for(let i=0;i<n;i++)z.push({k,x:rand(80,W-80),y:-90-i*110,t:0,at:rand(1.6,3.2),r:58})}
+ if(k==='meteor'){sfx('warn');const n=Math.round((3+TI()*.6)*clamp(W/800,.7,1.4));for(let i=0;i<n;i++)z.push({k,x:i?rand(30,W-30):clamp(P.x,30,W-30),t:-i*.22,y:-60,w:1*D.f+.15})}
+ if(k==='gust'){sfx('warn');const d=Math.random()<.5?1:-1;z.push({k,d,t:0});banner('WIND GUST!',d>0?'Blowing right':'Blowing left',1.3);for(let i=0;i<4;i++)roid(i%2,d>0?-60-i*90:W+60+i*90,rand(H*.15,H*.75),d*rand(150,240),rand(-10,40))}
+ if(k==='crush'){sfx('warn');const d=Math.random()<.5?0:1;z.push({k,d,t:0,w:W*.42});if(TI()>3)z.push({k,d:1-d,t:-1.7,w:W*.42})}
+ if(k==='gate'){sfx('warn');z.push({k,y:-20,t:0,g:rand(130,W-130),gw:185-TI()*7})}
+ if(k==='twister')z.push({k,x:rand(60,W-60),y:-70,t:0,s:rand(0,6)})
+ if(k==='swarm'){for(let i=0;i<5;i++)roid(i<1?2:i<3?1:0,rand(30,W-30),-60-i*60)}}
+function spawnBoss(){const def=G.endless?V[pick(EARTH.concat(SPACE))].boss:G.v.boss,h=(520+TI()*190)*DF().hp;G.boss={d:def,x:W/2,y:-150,hy:H*(H>620?.29:.33),hp:h,mx:h,t:0,cd:2.5,ai:0,act:null,fl:0,q:0,rot:0,r:def.t==='saucer'?74:70,qs:shuffle(G.endless?pick(SITES).q:G.s.q)};banner('WARNING!',def.n,3);sfx('warn');setTimeout(()=>sfx('warn'),700)}
+function stoneIn(){const id=G.endless?pick(Object.keys(R)):G.queue.shift();if(!id)return;const h=(48+R[id].h*5)*(1+TI()*.12)*(1+up('power')*.08);G.stone={id,x:rand(W*.25,W*.75),y:-90,hp:h,mx:h,a:0,t:0,fl:0,r:60};G.stone.x0=G.stone.x;G.stones--;banner('MYSTERY STONE!','Blast it open',1.6);sfx('scan')}
+
+/* ============ EFFECTS ============ */
+function part(x,y,c,n,sp=200,sz=4){if(still())n=n>>1;if(G.fx.length>420)return;for(let i=0;i<n;i++){const a=Math.random()*TAU,v=sp*(.25+Math.random());G.fx.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.35+Math.random()*.5,c,r:sz*(.5+Math.random()),a})}}
+function boom(x,y,r,c='#ff9a3d'){G.fx.push({k:'g',x,y,l:.32,m:.32,r:r*2.4,c:'#ffe9a8'},{k:'o',x,y,l:.4,m:.4,r:r*1.9,c});part(x,y,c,8+r/4,r*7,r/7);part(x,y,'#fff1a8',5,r*5,r/10);if(!still())G.shake=Math.min(.6,G.shake+r/160);sfx(r>50?'big':'boom')}
+const text=(x,y,s,c='#ffcf3f',z=20)=>G.fx.push({k:'t',x,y,vx:0,vy:-48,l:.9,s,c,z});
+function drop(k,x,y){G.it.push({k,x,y,vx:rand(-40,40),vy:rand(-70,-10),t:0})}
+function eb(x,y,a,v,c,r=6){if(G.eb.length<340){v*=DF().b;G.eb.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r,c:c||G.v.ac})}}
+const aim=(x,y)=>Math.atan2(P.y-y,P.x-x);
+function hurt(){if(P.inv>0||P.force>0||G.state!=='play')return;if(P.sh>0){P.sh--;P.inv=1;sfx('power');part(P.x,P.y,'#7cc4ff',16);return}
+ P.hp--;P.inv=1.7;G.combo=0;G.mult=1;if(S.diff==='hard'&&P.lv>1)P.lv--;sfx('hurt');part(P.x,P.y,'#ff5a4e',18,260);if(!still())G.shake=.5;G.red=.35;
+ if(P.hp<=0){G.state='dead';G.dl=1.7;boom(P.x,P.y,70,'#ff5a4e')}}
+function kill(o,sc){G.kills++;G.combo++;G.mult=Math.min(5,1+(G.combo/8|0));G.score+=Math.round(sc*G.mult)}
+function loot(x,y,big){const n=big?4:Math.random()<.5?1+(Math.random()*2|0):0;for(let i=0;i<n;i++)drop('coin',x,y);if(G.kills%13===0)drop('star',x,y);if(G.kills%21===0)drop('fix',x,y);if(G.kills%47===0)drop('bub',x,y)}
+function hitE(e,d){e.hp-=d;e.fl=.07;if(e.hp<=0&&!e.dead){e.dead=1;kill(e,EN[e.t].sc);boom(e.x,e.y,e.r*1.4,G.v.ac);loot(e.x,e.y,e.t==='bomber'||e.t==='spinner');if(e.t==='bomber')G.shake+=.1}}
+function hitR(o,d){o.hp-=d;o.fl=.06;if(o.hp<=0&&!o.dead){o.dead=1;G.score+=20*(o.sz+1)*G.mult;boom(o.x,o.y,o.r*.9,'#c9b8a8');if(o.sz)for(let i=0;i<2+(o.sz>1);i++)roid(o.sz-1,o.x,o.y,o.vx+rand(-100,100),o.vy*.7+rand(-20,70));else if(Math.random()<.3)drop('coin',o.x,o.y)}}
+function hitS(d){const s=G.stone;if(!s||s.y<-20)return;s.hp-=d;s.fl=.05;if(Math.random()<.3)part(s.x+rand(-40,40),s.y+rand(-30,30),R[s.id].c,1,160,4);if(s.hp<=0){boom(s.x,s.y,95,R[s.id].c);part(s.x,s.y,R[s.id].c,34,380,8);for(let i=0;i<6;i++)drop('coin',s.x,s.y);G.it.push({k:'gem',id:s.id,x:s.x,y:s.y,vx:0,vy:0,t:0});G.stone=null;G.score+=500*G.mult;banner('IT CRACKED!','Grab the glowing sample',1.6)}}
+function hitB(d){const b=G.boss;if(!b||b.y<b.hy-30||b.dying)return;b.hp-=d*(b.stun>0?1.8:1);b.fl=.05;const th=b.q===0?.66:b.q===1?.33:-1;if(b.hp<=b.mx*th&&b.hp>0||(th>0&&b.hp<=0)){b.hp=b.mx*th;b.q++;quiz();return}
+ if(b.hp<=0){b.dying=2.2;b.act=null;G.eb=[];G.hz=[];G.en.forEach(e=>e.dead=1);G.score+=3000*G.mult;sfx('big')}}
+
+/* ============ PLAYER WEAPONS ============ */
+function shoot(){const t=S.tool,l=P.lv,D=(1+up('power')*.12)*(pilot().id==='leo'?1.15:1),y=P.y-26,b=(x,a,v,d,o)=>G.pb.push(Object.assign({x:P.x+x,y,vx:Math.sin(a)*v,vy:-Math.cos(a)*v,d:d*D,r:5,k:t},o));sfx('shot');
+ if(t==='hammer'){const n=Math.min(5,l+1);for(let i=0;i<n;i++){const o=i-(n-1)/2;b(o*11,o*.025,820,l>4?1.35:1.05)}P.cd=.16}
+ if(t==='chisel'){const n=l+2;for(let i=0;i<n;i++)b(0,(i-(n-1)/2)*.15,740,.95);P.cd=.2}
+ if(t==='laser'){for(let i=0,n=l>2?2:1;i<n;i++)b(n>1?(i?9:-9):0,0,1150,(1.1+l*.26)/(n>1?1.45:1),{pc:1,hs:new Set,r:7});P.cd=.12}
+ if(t==='pick'){const n=1+Math.ceil(l/2);for(let i=0;i<n;i++)b((i-(n-1)/2)*18,(i-(n-1)/2)*.3,470,2.4+l*.25,{hm:1,r:8});P.cd=.36}
+ if(t==='diamond'){const n=l>3?3:l>1?2:1;for(let i=0;i<n;i++)b((i-(n-1)/2)*13,0,1050,1.25+l*.08,{pc:1,hs:new Set});P.cd=.1}}
+function useAb(){if(!G||paused||G.state!=='play'||P.ab>0)return;const a=abil();P.ab=a.cd*(pilot().id==='bolt'?.7:1);P.abm=P.ab;
+ if(a.id==='blast'){G.eb=[];boom(P.x,P.y,150,'#ffcf3f');G.fx.push({k:'o',x:P.x,y:P.y,l:.7,m:.7,r:900,c:'#ffcf3f'});for(const e of G.en)hitE(e,16);for(const r of G.ro)hitR(r,16);hitS(30);hitB(55)}
+ if(a.id==='shield'){P.force=5;sfx('power')}if(a.id==='slow'){P.slow=5;sfx('scan')}}
+
+/* ============ UPDATE ============ */
+function update(dt){const g=G,p=P,sh=ship();g.t+=dt;g.shake=Math.max(0,g.shake-dt*1.4);g.red=Math.max(0,(g.red||0)-dt);
+ for(const k of['inv','cd','ab','force','slow'])p[k]=Math.max(0,p[k]-dt);
+ const E=dt*(p.slow>0?.35:1),dead=g.state==='dead';
+ /* fly: thrusters push you, and you keep floating a little */
+ if(!dead){const mx=430*sh.spd*(pilot().id==='rosa'?1.15:1),ag=(g.v.bg==='space'||g.v.crat?4.6:7.5)*sh.agi;let kx=(keys.r?1:0)-(keys.l?1:0),ky=(keys.d?1:0)-(keys.u?1:0),dx,dy;
+  if(kx||ky){const q=Math.hypot(kx,ky);dx=kx/q*mx;dy=ky/q*mx;p.tx=null}else if(p.tx!=null){dx=clamp((p.tx-p.x)*9,-mx*1.5,mx*1.5);dy=clamp((p.ty-p.y)*9,-mx*1.5,mx*1.5)}else{dx=dy=0}
+  const f=Math.min(1,(p.tx!=null?ag*2.2:kx||ky?ag:ag*.45)*dt);p.vx+=(dx-p.vx)*f;p.vy+=(dy-p.vy)*f;p.x+=p.vx*dt;p.y+=p.vy*dt;
+  const m=g.v.wall?W*.035+22:22;if(p.x<m){p.x=m;p.vx=0}if(p.x>W-m){p.x=W-m;p.vx=0}if(p.y<60){p.y=60;p.vy=0}if(p.y>H-34&&g.t>1.2){p.y=H-34;p.vy=Math.min(0,p.vy)}
+  p.tilt+=(clamp(p.vx/mx,-1,1)*.32-p.tilt)*Math.min(1,dt*9);if(p.cd<=0&&g.state==='play'&&g.t>.6)shoot();
+  if(Math.random()<dt*50)g.fx.push({k:'e',x:p.x+rand(-4,4),y:p.y+26,vx:rand(-12,12),vy:rand(90,170),l:.28,m:.28,r:7,c:'#ff9a3d'})}
+ if(dead){g.dl-=dt;if(g.dl<=0){over();return}}
+ /* spawns */
+ if(g.state==='play'&&!g.boss){g.spT-=E;g.hzT-=E;g.roT-=E;
+  if(g.spT<=0&&g.quota>0&&g.en.length<14){squad();g.spT=rand(1.9,3)*DF().f*(1-Math.min(.35,TI()*.04))}
+  if(g.roT<=0){roid(Math.random()<.2?2:Math.random()<.5?1:0);g.roT=rand(1.4,2.8)*(g.v.bg==='space'?.5:1.1)*DF().f}
+  if(g.hzT<=0&&(g.quota>0||g.stone||g.stones>0)){hazard(pick(g.v.hz));g.hzT=rand(5,8)*DF().f}
+  if(g.stones>0&&!g.stone&&!g.it.some(i=>i.k==='gem')){g.stT-=E;if(g.stT<=0){stoneIn();g.stT=4}}
+  if(g.quota<=0&&!g.en.length&&g.stones<=0&&!g.stone&&!g.it.some(i=>i.k==='gem')){g.score+=250*g.wave;nextWave();return}}
+ /* my shots */
+ for(const b of g.pb){if(b.hm){let t=null,m=420;for(const e of g.en)if(e.y>0&&dist(e,b)<m){m=dist(e,b);t=e}if(!t&&g.boss&&g.boss.y>0)t=g.boss;if(!t&&g.stone&&g.stone.y>0)t=g.stone;if(t){const a=Math.atan2(t.y-b.y,t.x-b.x),v=520;b.vx+=(Math.cos(a)*v-b.vx)*dt*6;b.vy+=(Math.sin(a)*v-b.vy)*dt*6}if(Math.random()<dt*40)g.fx.push({k:'e',x:b.x,y:b.y,vx:0,vy:40,l:.3,m:.3,r:5,c:'#ff9a3d'})}
+  b.x+=b.vx*dt;b.y+=b.vy*dt;if(b.y<-20||b.x<-20||b.x>W+20||b.y>H+40){b.dead=1;continue}
+  const hit=(o,r,f)=>{if(b.dead||o.dead||(b.pc&&b.hs.has(o)))return;const x=o.x-b.x,y=o.y-b.y;if(x*x+y*y<(r+b.r)**2){f(o,b.d);sfx('hit');part(b.x,b.y,'#fff1a8',2,130,2.5);if(b.hm){G.fx.push({k:'o',x:b.x,y:b.y,l:.25,m:.25,r:48,c:'#ffb347'});for(const e of g.en)if(e!==o&&dist(e,b)<52)hitE(e,b.d*.6)}if(b.pc)b.hs.add(o);else b.dead=1}};
+  for(const e of g.en)if(e.y>-20)hit(e,e.r+3,hitE);for(const r of g.ro)if(r.y>-20)hit(r,r.r,hitR);if(g.stone)hit(g.stone,g.stone.r,(o,d)=>hitS(d));if(g.boss)hit(g.boss,g.boss.r,(o,d)=>hitB(d));if(paused)return}
+ const touch=(o,r)=>!dead&&(o.x-p.x)**2+(o.y-p.y)**2<(r+p.r*.72)**2;
+ /* enemies */
+ for(const e of g.en){e.age+=E;e.fl-=dt;const y0=e.y;
+  if(e.t==='scout'){e.y+=(150+TI()*10)*E;e.x=clamp(e.x0+Math.sin(e.age*2.4+e.s)*(e.amp||40),24,W-24);if(e.y>0&&(e.cd-=E)<=0&&e.y<H*.55){eb(e.x,e.y+18,Math.PI/2+rand(-.25,.25),230);e.cd=rand(1.8,3.2)*DF().f}}
+  else if(e.t==='ram'){if(e.y<H*.16)e.y+=130*E;else{if(!e.go){e.w=(e.w||0)+E;e.a=aim(e.x,e.y)-Math.PI/2;if(e.w>.7){e.go=aim(e.x,e.y)}}else{e.x+=Math.cos(e.go)*520*E;e.y+=Math.sin(e.go)*520*E}}}
+  else{const ty=e.hy;if(e.age<16)e.y+=(ty-e.y)*Math.min(1,E*1.6);else e.y+=130*E;e.x=clamp(e.x0+Math.sin(e.age*.8+e.s)*70,34,W-34);e.cd-=E;
+   if(e.t==='spinner')e.a+=E*2.4;if(e.y>20&&e.cd<=0&&e.age<16){const F=DF().f;
+    if(e.t==='gunner'){const a=aim(e.x,e.y);for(const o of TI()>3?[-.2,0,.2]:[0])eb(e.x,e.y+20,a+o,265);e.cd=1.7*F}
+    if(e.t==='spinner'){for(let i=0;i<10;i++)eb(e.x,e.y,i/10*TAU+e.a,165);e.cd=2.3*F}
+    if(e.t==='bomber'){for(let i=-2;i<=2;i++)eb(e.x,e.y+20,Math.PI/2+i*.27,205,null,8);e.cd=2*F}
+    if(e.t==='sniper'){e.lk=(e.lk||0)+E;if(e.lk<.65*F+.25)e.la=aim(e.x,e.y);if(e.lk>.95*F+.25){eb(e.x,e.y,e.la,760,'#ff5a4e',6);e.lk=0;e.cd=2.4*F;sfx('shot')}}}}
+  if(e.y>H+50||e.x<-90||e.x>W+90)e.gone=1;if(touch(e,e.r)&&!e.dead){hitE(e,sh.ram?99:20);if(!sh.ram)hurt()}}
+ /* asteroids */
+ for(const r of g.ro){r.x+=r.vx*E;r.y+=r.vy*E;r.a+=r.w*E;r.fl-=dt;if(r.y>H+70||r.x<-480||r.x>W+480)r.gone=1;if(!r.dead&&touch(r,r.r*.88)){hitR(r,99);hurt()}}
+ if(g.stone){const s=g.stone;s.t+=E;s.fl-=dt;s.a=Math.sin(s.t*.6)*.25;s.y+=(Math.max(H*.26,170)-s.y)*Math.min(1,E*.8);s.x=clamp(s.x0+Math.sin(s.t*.7)*90,80,W-80);if(touch(s,s.r*.9))hurt()}
+ /* boss */
+ if(g.boss)bossAI(E,dt);if(!G||paused)return;
+ /* enemy shots */
+ if(sh.orb){p.orb+=dt*3.4;for(const k of[0,Math.PI]){const o={x:p.x+Math.cos(p.orb+k)*48,y:p.y+Math.sin(p.orb+k)*48};for(const b of g.eb)if(dist(o,b)<17){b.dead=1;part(b.x,b.y,'#7ee87e',3,90,3)}for(const e of g.en)if(dist(o,e)<e.r+12)hitE(e,dt*22)}}
+ for(const b of g.eb){if(b.g)b.vy+=b.g*E;b.x+=b.vx*E;b.y+=b.vy*E;if(b.x<-30||b.x>W+30||b.y<-60||b.y>H+30)b.dead=1;else if((b.x-p.x)**2+(b.y-p.y)**2<(b.r+p.r*.55)**2){b.dead=1;hurt()}}
+ hazards(E);
+ /* pickups */
+ const mg=70+up('magnet')*55;for(const i of g.it){i.t+=dt;const d=dist(i,p);if(i.k==='gem'){i.vy=0;i.y+=Math.sin(i.t*3)*.3;const m=i.t>3?1:0;if(d<150||m){i.x+=(p.x-i.x)*dt*2.4;i.y+=(p.y-i.y)*dt*2.4}}else{i.vy=Math.min(120,i.vy+110*dt);i.vx*=.985;if(d<mg&&!dead){i.x+=(p.x-i.x)*dt*9;i.y+=(p.y-i.y)*dt*9}i.x=clamp(i.x+i.vx*dt,20,W-20);i.y+=i.vy*dt}
+  if(!dead&&d<34){i.dead=1;if(i.k==='coin'){const n=2*DF().pay*(pilot().id==='jin'?1.25:1);g.run+=n;g.cx=(g.cx||0)+n;const w=Math.floor(g.cx);g.cx-=w;S.coins+=w;g.score+=10;sfx('coin')}else{sfx('power');
+   if(i.k==='star'){if(p.lv<5){p.lv++;text(p.x,p.y-40,'POWER UP!')}else{g.score+=500;text(p.x,p.y-40,'+500')}}if(i.k==='fix'){p.hp=Math.min(p.max,p.hp+1);text(p.x,p.y-40,'+1 ARMOR','#5fe08a')}if(i.k==='bub'){p.sh=1;text(p.x,p.y-40,'SHIELD','#7cc4ff')}if(i.k==='gem'){g.it=g.it.filter(z=>z!==i);scan(i.id);return}}}
+  if(i.y>H+30)i.dead=1}
+ for(const f of g.fx){f.l-=dt;if(f.vx!=null){f.x+=f.vx*dt;f.y+=f.vy*dt;if(!f.k){f.vx*=.97;f.vy*=.97}}}
+ const live=o=>!o.dead&&!o.gone;g.en=g.en.filter(live);g.ro=g.ro.filter(live);g.pb=g.pb.filter(live);g.eb=g.eb.filter(live);g.it=g.it.filter(live);g.hz=g.hz.filter(live);g.fx=g.fx.filter(f=>f.l>0)}
+
+function hazards(E){const p=P;for(const h of G.hz){h.t+=E;
+ if(h.k==='vent'){if(!h.fix)h.y+=46*E;if(h.t>h.at-1&&!h.w){h.w=1;sfx('warn')}if(h.t>h.at&&!h.er){h.er=1;sfx('lava');if(!still())G.shake=.3;const n=9+Math.round(TI());for(let i=0;i<n;i++){eb(h.x,h.y,i/n*TAU+rand(-.12,.12),rand(140,290),'#ff7a2e',rand(6,11));G.eb.at(-1).g=70}part(h.x,h.y,'#ff7a2e',26,340,8)}
+  if(h.er&&h.t<h.at+.9&&dist(h,p)<h.r+18)hurt();if(h.t>h.at+5&&!h.fix){h.t=0;h.w=h.er=0;h.at=1.8}if(h.y>H+90||(h.fix&&h.t>h.at+1.2))h.gone=1}
+ if(h.k==='meteor'){if(h.t>h.w){h.y+=980*E;if(Math.abs(h.x-p.x)<24+p.r*.5&&Math.abs(h.y-p.y)<34)hurt();if(h.y>H+80)h.gone=1}}
+ if(h.k==='gust'){if(h.t>.7&&h.t<3.4){p.vx+=h.d*760*E*(P.tx!=null?1.9:1)}if(h.t>3.6)h.gone=1}
+ if(h.k==='crush'){h.e=h.t<1.25?0:h.t<1.42?(h.t-1.25)/.17:h.t<2.2?1:Math.max(0,1-(h.t-2.2)/.6);if(h.t>1.25&&!h.s){h.s=1;sfx('big');if(!still())G.shake=.35}const w=h.w*h.e;if(h.e>.3&&(h.d?p.x>W-w-10:p.x<w+10))hurt();if(h.t>2.8)h.gone=1}
+ if(h.k==='gate'){h.y+=(95+TI()*6)*E;if(Math.abs(h.y-p.y)<13&&Math.abs(p.x-h.g)>h.gw/2-6)hurt();if(h.y>H+30)h.gone=1}
+ if(h.k==='twister'){h.y+=72*E;h.x=clamp(h.x+Math.sin(h.t*1.3+h.s)*120*E+(p.x-h.x)*.12*E,40,W-40);const d=dist(h,p);if(d<170){p.vx+=(h.x-p.x)/d*760*E;p.vy+=(h.y-p.y)/d*760*E}if(d<38)hurt();if(h.y>H+80)h.gone=1}}}
+
+function bossAI(E,dt){const b=G.boss,p=P,F=DF().f,rage=b.hp<b.mx*.34?.7:1,c=b.d.e;b.t+=E;b.fl-=dt;b.rot+=E*(b.act?1.6:.5);
+ if(b.dying){b.dying-=dt;if(Math.random()<dt*12)boom(b.x+rand(-80,80),b.y+rand(-60,60),rand(24,50),c);if(b.dying<=0){boom(b.x,b.y,190,c);part(b.x,b.y,b.d.c,60,520,10);for(let i=0;i<24;i++)drop('coin',b.x+rand(-60,60),b.y+rand(-40,40));drop('fix',b.x,b.y);drop('star',b.x+30,b.y);G.boss=null;if(G.endless){sfx('win');banner('BOSS DOWN!','The volcanoes are getting angrier',2.4);nextWave()}else{G.state='won';G.eb=[];G.hz=[];setTimeout(()=>G&&G.state==='won'&&win(),2600)}}return}
+ if(b.stun>0){b.stun-=E;b.x+=Math.sin(b.t*40)*1.5;return}
+ if(b.y<b.hy-2&&!b.act)b.y+=(b.hy-b.y)*Math.min(1,E*1.7);if(!b.act||b.act.k!=='charge')b.x+=(W/2+Math.sin(b.t*.55)*(W/2-130)-b.x)*Math.min(1,E*1.3);
+ if(dist(b,p)<b.r+p.r*.7)hurt();const a=b.act;
+ if(!a){if((b.cd-=E)<=0){const L=b.d.a;b.act={k:L[b.ai++%L.length],t:0,n:0}}return}
+ a.t+=E;const end=(n=1.1)=>{b.act=null;b.cd=n*F*rage},every=(s,f,n)=>{if(a.t>a.n*s*(.6+.4*F)&&a.n<n){f(a.n);a.n++}return a.n>=n};
+ if(a.k==='fan'){if(every(.55,()=>{const q=aim(b.x,b.y);for(let i=-3;i<=3;i++)eb(b.x,b.y+40,q+i*.17,255,c,7);sfx('shot')},4))end()}
+ if(a.k==='ring'){if(every(.7,n=>{for(let i=0;i<20;i++)eb(b.x,b.y,i/20*TAU+n*.16,180,c,7);sfx('shot')},4))end()}
+ if(a.k==='spiral'){if(every(.075,n=>{for(const k of[0,Math.PI])eb(b.x,b.y,n*.27+k,205,c,6)},46))end()}
+ if(a.k==='rocks'){if(every(.35,()=>roid(Math.random()<.4?2:1,b.x+rand(-110,110),b.y,rand(-130,130),rand(170,250)),5))end(1.6)}
+ if(a.k==='meteor'){hazard('meteor');end(1.9)}if(a.k==='crush'){hazard('crush');end(2.6)}
+ if(a.k==='vent'){sfx('warn');for(let i=0;i<3;i++)G.hz.push({k:'vent',fix:1,x:i?rand(80,W-80):p.x,y:i?rand(H*.45,H*.85):p.y,t:0,at:1.25,r:58,w:1});end(2.4)}
+ if(a.k==='summon'){for(let i=0;i<4;i++)enemy('scout',b.x+(i-1.5)*50,b.y+30,{amp:50,s:0});enemy('gunner',rand(60,W-60),-40);end(2.6)}
+ if(a.k==='charge'){if(a.t<.8){b.x+=Math.sin(a.t*60)*2;a.a=Math.atan2(H*.8-b.y,p.x-b.x)}else if(!a.b){b.x+=Math.cos(a.a)*760*E;b.y+=Math.sin(a.a)*760*E;if(b.y>H*.78||b.x<20||b.x>W-20){a.b=1;for(let i=0;i<14;i++)eb(b.x,b.y,i/14*TAU,210,c,7);sfx('big');if(!still())G.shake=.5}}else{b.y+=(b.hy-b.y)*Math.min(1,E*2.4);if(b.y<b.hy+12)end()}}
+ if(a.k==='beam'){if(!a.w){a.w=1;sfx('warn')}if(a.t>1.05&&a.t<2.5){if(!a.z){a.z=1;sfx('big')}if(Math.abs(p.x-b.x)<38+p.r*.5&&p.y>b.y)hurt();if(!still())G.shake=.15}if(a.t>2.6)end()}}
+
+/* ============ DRAW ============ */
+function draw(dt){ctx=MAIN;ctx.setTransform(SC,0,0,SC,0,0);const g=G,p=P;
+ if(g&&g.shake>0&&!still())ctx.translate(rand(-1,1)*g.shake*18,rand(-1,1)*g.shake*18);
+ drawBG(paused?0:dt,g?(g.boss?1.5:1)*(p.slow>0?.35:1):.7);
+ if(!g){menuT+=dt;for(let i=0;i<7;i++){const y=((i*.17+menuT*.045*(1+i%3*.4))%1.2-.1)*H;put(roidS(i%6,'#7d7788'),W*((i*.37+.08)%1),y,menuT*(i%2?.3:-.25)+i,.5+i%3*.35)}const x=W*(W>700?.17:.5)+Math.sin(menuT*.7)*W*.06,y=H*(W>700?.62:.9)+Math.sin(menuT*1.1)*14;glow(x,y+34,26,'#ff9a3d',.8);put(shipS(),x,y,Math.cos(menuT*.7)*.16,W>700?1.9:1.2);
+  if(W>700){put(stoneS('amethyst','#6f6a80'),W*.85,H*.6+Math.sin(menuT*.8)*16,Math.sin(menuT*.4)*.3,1.15);glow(W*.85,H*.6,110,'#9a5fd0',.35)}return}
+ /* things on the ground */
+ for(const h of g.hz)if(h.k==='vent'){const hot=h.t>h.at-1&&h.t<h.at+.9,q=hot?.5+.5*Math.sin(T*22):.25;put(spr('vent',70,c=>{const rd=rng(4),o=blob(62,14,rd,1),i=blob(27,11,rd,1);poly(c,o);const G2=c.createRadialGradient(0,0,20,0,0,64);G2.addColorStop(0,'#6e4636');G2.addColorStop(1,'#2a1820');c.fillStyle=G2;c.fill();c.strokeStyle=INK;c.lineWidth=3;c.stroke();for(let k=0;k<9;k++){const a=k/9*TAU+.2;c.strokeStyle='rgba(255,122,46,.8)';c.lineWidth=3;c.beginPath();c.moveTo(Math.cos(a)*26,Math.sin(a)*26);c.lineTo(Math.cos(a+.15)*44,Math.sin(a+.15)*44);c.stroke()}poly(c,i);c.fillStyle='#ff5a1e';c.fill();c.strokeStyle='#ffcf3f';c.lineWidth=3;c.stroke()}),h.x,h.y);glow(h.x,h.y,40+q*46,'#ff7a2e',.5+q*.5);
+  if(hot&&h.t<h.at){ctx.strokeStyle=`rgba(255,90,78,${.5+q*.5})`;ctx.lineWidth=4;ctx.beginPath();ctx.arc(h.x,h.y,h.r+18,0,7);ctx.stroke();label('!',h.x,h.y+12,34,'#fff')}
+  if(h.er&&h.t<h.at+.9){const z=1-(h.t-h.at)/.9;glow(h.x,h.y,150*z+40,'#ffcf3f',z);glow(h.x,h.y,90,'#ff5a1e',z)}}
+ for(const h of g.hz)if(h.k==='crush'){const sg=h.d?W:0,k=h.d?-1:1;if(h.t<1.3&&h.t>0){ctx.fillStyle=`rgba(255,60,60,${.13+.12*Math.sin(T*18)})`;ctx.fillRect(h.d?W-h.w:0,0,h.w,H);label('!',sg+k*h.w/2,H*.5,60,'#ff8d85')}
+  if(h.e>0){const w=h.w*h.e;ctx.save();ctx.translate(sg,0);ctx.scale(k,1);const G3=ctx.createLinearGradient(0,0,w,0);G3.addColorStop(0,shade2(g.v.wall||'#555577',.05));G3.addColorStop(1,shade2(g.v.c[2],.2));ctx.fillStyle=G3;ctx.beginPath();ctx.moveTo(-9,-9);for(let y=-10;y<=H+40;y+=40)ctx.lineTo(w-((y/40|0)%2?16:0),y);ctx.lineTo(-9,H+40);ctx.closePath();ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=4;ctx.stroke();ctx.fillStyle='rgba(255,255,255,.12)';for(let i=0;i<7;i++)ctx.fillRect(12,i*H/7+14,Math.max(0,w-52),7);ctx.restore()}}
+ if(g.stone){const s=g.stone,o=stoneS(s.id,roidCol()),q=1-s.hp/s.mx;glow(s.x,s.y,118+Math.sin(T*4)*12,R[s.id].c.length===7?R[s.id].c:'#ffffff',.55+q*.4);put(o,s.x,s.y,s.a);if(s.fl>0)put(flash(o),s.x,s.y,s.a,1,.35);
+  if(q>.08){ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.a);ctx.strokeStyle='#fff6cf';ctx.lineWidth=3;ctx.shadowColor=R[s.id].c;ctx.shadowBlur=12;for(let i=0;i<Math.ceil(q*7);i++){let a=i*2.4,x=0,y=0;ctx.beginPath();ctx.moveTo(0,0);for(let j=0;j<4;j++){x+=Math.cos(a)*14;y+=Math.sin(a)*13;a+=j%2?.8:-.8;ctx.lineTo(x,y)}ctx.stroke()}ctx.restore()}
+  bar(s.x,s.y-82,96,8,s.hp/s.mx,'#ffcf3f')}
+ const rc=roidCol();for(const r of g.ro){const o=roidS(r.v,rc);put(r.fl>0?flash(o):o,r.x,r.y,r.a,r.r/44)}
+ if(g.boss){const b=g.boss,o=bossS(b.d),a=b.act;glow(b.x,b.y,170,b.d.e,.4);
+  if(a&&a.k==='beam'){if(a.t<1.05){ctx.fillStyle=rgba(b.d.e,.14+.1*Math.sin(T*24));ctx.fillRect(b.x-38,b.y,76,H)}else if(a.t<2.5){const w=38*(1+.08*Math.sin(T*50)),z=ctx.createLinearGradient(b.x-w,0,b.x+w,0);z.addColorStop(0,rgba(b.d.e,0));z.addColorStop(.25,rgba(b.d.e,.9));z.addColorStop(.5,'#fff');z.addColorStop(.75,rgba(b.d.e,.9));z.addColorStop(1,rgba(b.d.e,0));ctx.fillStyle=z;ctx.fillRect(b.x-w,b.y+30,w*2,H)}}
+  if(a&&a.k==='charge'&&a.t<.8){ctx.save();ctx.translate(b.x,b.y);ctx.rotate(a.a);ctx.fillStyle=`rgba(255,60,60,${.2+.12*Math.sin(T*24)})`;ctx.fillRect(0,-60,H,120);ctx.restore()}
+  if(b.d.t==='drill'){const y=b.y+30,sp=T*26;ctx.save();ctx.translate(b.x,y);P2(ctx,[[-24,0],[24,0],[0,62]],'#dfe5ef',4);ctx.strokeStyle=INK;ctx.lineWidth=3;for(let i=0;i<4;i++){const q=((i+sp%1)/4)*56,w=24*(1-q/62);ctx.beginPath();ctx.moveTo(-w,q);ctx.lineTo(w,q+7);ctx.stroke()}ctx.restore()}
+  const ro=b.d.t==='crystal'?b.rot*.4:Math.sin(b.t*.9)*.06;put(o,b.x,b.y,ro);if(b.fl>0)put(flash(o),b.x,b.y,ro,1,.3);if(b.stun>0){for(let i=0;i<5;i++){const q=T*4+i/5*TAU;ctx.save();ctx.translate(b.x+Math.cos(q)*70,b.y-74+Math.sin(q)*16);glint(ctx,0,0,10);ctx.restore()}}}
+ for(const e of g.en){const o=enS(e.t,g.v.ac);if(e.lk>0){ctx.strokeStyle=`rgba(255,70,70,${.35+.4*Math.abs(Math.sin(T*20))})`;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(e.x+Math.cos(e.la)*1600,e.y+Math.sin(e.la)*1600);ctx.stroke()}if(e.t!=='spinner')glow(e.x,e.y-e.r,15,g.v.ac,.7);put(e.fl>0?flash(o):o,e.x,e.y,e.t==='sniper'&&e.lk>0?e.la-Math.PI/2:e.a);if(e.hp<e.mx&&e.mx>4)bar(e.x,e.y-e.r-14,34,4,e.hp/e.mx,'#ff5a4e')}
+ for(const h of g.hz){if(h.k==='meteor'&&h.t>0){if(h.t<h.w){ctx.fillStyle=`rgba(255,80,70,${.16+.14*Math.sin(T*22)})`;ctx.fillRect(h.x-22,0,44,H);label('!',h.x,46,26,'#fff')}else{const c=g.v.gem?g.v.ac:'#ff9a3d';for(let i=1;i<6;i++)glow(h.x,h.y-i*24,30-i*3,c,.7-i*.1);g.v.gem?(ctx.save(),ctx.translate(h.x,h.y+10),ctx.rotate(Math.PI),prism(ctx,0,34,30,74,0,c,3),ctx.restore()):put(roidS(h.x%6|0,'#8a6a5a'),h.x,h.y,T*5,.62)}}
+  if(h.k==='gust'){ctx.strokeStyle='rgba(255,240,210,.5)';ctx.lineWidth=3;for(let i=0;i<22;i++){const y=(i*97%H),x=((i*173+h.d*h.t*(700+i*20))%(W+240)+W+240)%(W+240)-120;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-h.d*(60+i%4*24),y);ctx.stroke()}}
+  if(h.k==='gate'){const L=h.g-h.gw/2,Rr=h.g+h.gw/2;for(const[a,b]of[[0,L],[Rr,W]]){ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(255,60,60,.35)';ctx.fillRect(a,h.y-11,b-a,22);ctx.globalCompositeOperation='source-over';ctx.fillStyle='#ff5a4e';ctx.fillRect(a,h.y-5,b-a,10);ctx.fillStyle='#ffe3df';ctx.fillRect(a,h.y-1.5+Math.sin(T*40),b-a,3)}for(const x of[L,Rr]){el2(ctx,x,h.y,13,15,'#4a5270',3);el2(ctx,x,h.y,5,6,'#ff5a4e',2)}}
+  if(h.k==='twister'){for(let i=0;i<9;i++){const r=14+i*6,q=T*9+i*.8+h.s;ctx.strokeStyle=`rgba(255,${200-i*8},${150-i*8},${.8-i*.07})`;ctx.lineWidth=6-i*.35;ctx.beginPath();ctx.ellipse(h.x+Math.cos(q)*3,h.y+Math.sin(q)*3,r,r*.85,q,0,4.3);ctx.stroke()}}}
+ for(const i of g.it){if(i.k==='gem'){glow(i.x,i.y,72+Math.sin(T*6)*10,'#ffffff',.6);glow(i.x,i.y,95,R[i.id].c,.8);put(spr('smp'+i.id,40,c=>drawRock(c,i.id,0,0,28),0),i.x,i.y+Math.sin(T*3)*4);ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.setLineDash([10,8]);ctx.lineDashOffset=-T*30;ctx.beginPath();ctx.arc(i.x,i.y,44,0,7);ctx.stroke();ctx.setLineDash([])}
+  else if(i.k==='coin'){ctx.save();ctx.translate(i.x,i.y);ctx.scale(.3+.7*Math.abs(Math.cos(i.t*4+i.x)),1);el2(ctx,0,0,8.5,8.5,'#ffcf3f',2);el2(ctx,-1.5,-1.5,3.5,4.5,'#fff1a8',0);ctx.restore()}
+  else{const c={star:'#ffcf3f',fix:'#5fe08a',bub:'#7cc4ff'}[i.k];glow(i.x,i.y,32,c,.8);el2(ctx,i.x,i.y,15,15,'#1c2a4d',2.5);ctx.save();ctx.translate(i.x,i.y);ctx.fillStyle=c;if(i.k==='star'){ctx.beginPath();for(let k=0;k<10;k++){const a=k*Math.PI/5-Math.PI/2,r=k%2?4.4:10.5;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.fill()}else if(i.k==='fix'){ctx.fillRect(-3,-9,6,18);ctx.fillRect(-9,-3,18,6)}else{ctx.lineWidth=3.5;ctx.strokeStyle=c;ctx.beginPath();ctx.arc(0,0,7.5,0,7);ctx.stroke()}ctx.restore()}}
+ const tc=tool().c;for(const b of g.pb){if(b.k==='laser'){glow(b.x,b.y,20,tc,.7);ctx.fillStyle='#fff';ctx.fillRect(b.x-2,b.y-22,4,40);ctx.fillStyle=rgba(tc,.7);ctx.fillRect(b.x-4,b.y-18,8,32)}else if(b.k==='pick'){ctx.save();ctx.translate(b.x,b.y);ctx.rotate(Math.atan2(b.vy,b.vx)+Math.PI/2);P2(ctx,mir([[0,-13],[4,-6],[4,6],[7,11],[0,8]]),tc,2);ctx.restore()}else if(b.k==='diamond'){glow(b.x,b.y,15,'#7ad8ff',.8);P2(ctx,[[b.x,b.y-14],[b.x+5.5,b.y-2],[b.x,b.y+11],[b.x-5.5,b.y-2]],tc,1.5)}else{glow(b.x,b.y,13,tc,.6);ctx.save();ctx.translate(b.x,b.y);ctx.rotate(Math.atan2(b.vx,-b.vy));ctx.fillStyle=tc;ctx.fillRect(-2.5,-9,5,17);ctx.restore()}}
+ for(const b of g.eb){glow(b.x,b.y,b.r*3.1,b.c,.85);ctx.fillStyle=b.c;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(b.x,b.y,b.r*.55,0,7);ctx.fill()}
+ if(g.state!=='dead'){if(!(p.inv>0&&Math.sin(T*34)>.35)||p.force>0){glow(p.x,p.y+30,20+Math.random()*8,'#ff9a3d',.9);put(shipS(),p.x,p.y+(still()?0:Math.sin(T*2.2)*2),p.tilt)}
+  if(p.force>0||p.sh>0){const r=p.force>0?44:36;glow(p.x,p.y,r*1.5,'#7cc4ff',.45);ctx.strokeStyle=`rgba(160,215,255,${p.force>0&&p.force<1.2?.3+.6*Math.abs(Math.sin(T*14)):.9})`;ctx.lineWidth=3;ctx.beginPath();ctx.arc(p.x,p.y,r,0,7);ctx.stroke()}
+  if(ship().orb)for(const k of[0,Math.PI]){const x=p.x+Math.cos(p.orb+k)*48,y=p.y+Math.sin(p.orb+k)*48;glow(x,y,24,'#7ee87e');el2(ctx,x,y,7,7,'#e4ffe4',0)}}
+ for(const f of g.fx){const q=f.l/(f.m||.7);if(f.k==='g')glow(f.x,f.y,f.r*(1.2-q*.4),f.c,q);else if(f.k==='e')glow(f.x,f.y,f.r*(1.6-q*.5),f.c,q*.8);else if(f.k==='o'){ctx.strokeStyle=rgba(f.c,Math.max(0,q));ctx.lineWidth=2+7*q;ctx.beginPath();ctx.arc(f.x,f.y,f.r*(1-q)+4,0,7);ctx.stroke()}else if(f.k==='t'){ctx.globalAlpha=Math.min(1,f.l*2);label(f.s,f.x,f.y,f.z,f.c);ctx.globalAlpha=1}else{ctx.globalAlpha=Math.min(1,f.l*3);ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.a+f.l*7);ctx.fillStyle=f.c;ctx.fillRect(-f.r,-f.r*.6,f.r*2,f.r*1.2);ctx.restore();ctx.globalAlpha=1}}
+ if(p.slow>0){ctx.fillStyle='rgba(90,170,255,.13)';ctx.fillRect(0,0,W,H)}if(g.red>0&&!still()){ctx.fillStyle=rgba('#ff3b30',g.red*.7);ctx.fillRect(0,0,W,H)}
+ if(g.boss&&!g.boss.dying){const b=g.boss,w=Math.min(420,W*.62);label(b.d.n,W/2,g.boss&&H>620?94:84,15,b.d.e);bar(W/2,H>620?104:92,w,11,b.hp/b.mx,'#ff5a4e')}}
+function label(s,x,y,z,c){ctx.font=`${z}px ${FD}`;ctx.textAlign='center';ctx.lineWidth=z*.24;ctx.lineJoin='round';ctx.strokeStyle=INK;ctx.strokeText(s,x,y);ctx.fillStyle=c;ctx.fillText(s,x,y)}
+function bar(x,y,w,h,q,c){ctx.fillStyle=INK;ctx.beginPath();ctx.roundRect(x-w/2-2,y-2,w+4,h+4,4);ctx.fill();ctx.fillStyle='rgba(255,255,255,.2)';ctx.fillRect(x-w/2,y,w,h);ctx.fillStyle=c;ctx.fillRect(x-w/2,y,w*clamp(q,0,1),h)}
+let HUDk='';function hud(){const g=G,p=P;$('sc').textContent=g.score;$('co').textContent=S.coins;$('mult').textContent=g.mult>1?'x'+g.mult:'';const k=[p.hp,p.max,p.sh,g.wave,g.got.length,!!g.boss,g.state].join();
+ if(k!==HUDk){HUDk=k;$('hp').innerHTML='';for(let i=0;i<p.max;i++){const e=document.createElement('i');if(i>=p.hp)e.className='off';$('hp').append(e)}if(p.sh){const e=document.createElement('i');e.className='sh';$('hp').append(e)}$('hp').setAttribute('aria-label','Armor '+p.hp+' of '+p.max);
+  $('wv').textContent=g.boss?'BOSS':g.endless?'WAVE '+g.wave:'WAVE '+Math.min(3,g.wave)+'/3';$('smp').replaceChildren(...(g.endless||g.boss?[]:[0,1,2,3,4,5].map(i=>{const c=document.createElement('canvas');c.width=c.height=60;const x=c.getContext('2d');x.beginPath();x.arc(30,30,28,0,7);x.fillStyle=g.got[i]?'#8fb8e4':'rgba(10,16,40,.6)';x.fill();x.strokeStyle='rgba(255,255,255,.5)';x.lineWidth=3;x.stroke();if(g.got[i])drawRock(x,g.got[i],30,30,18);return c})))}
+ const a=$('ab'),q=p.ab>0?1-p.ab/p.abm:1;a.firstChild.style.height=q*100+'%';const t=p.ab>0?Math.ceil(p.ab)+'':abil().s;if(a.lastChild.textContent!==t){a.lastChild.textContent=t;a.classList.toggle('rdy',p.ab<=0)}}
+/* ============ MENUS ============ */
+function el(t,o={},...k){const e=document.createElement(t);for(const i in o){if(i==='class')e.className=o[i];else if(i.startsWith('aria')||i==='role')e.setAttribute(i,o[i]);else if(i==="style")e.style.cssText=o[i];else e[i]=o[i]}e.append(...k.flat().filter(x=>x!=null&&x!==false));return e}
+function thumb(w,h,f){const e=document.createElement('canvas'),k=2;e.width=w*k;e.height=h*k;e.style.width=w+'px';e.style.height=h+'px';const c=e.getContext('2d');c.scale(k,k);f(c);return e}
+const btn=(t,f,c='')=>el('button',{class:'go '+c,onclick:()=>{audio();f()}},t),coin=()=>el('i',{class:'coin'});
+let back=null,shownAt=0;
+function show(wide,...k){hush();const c=el('div',{class:'card'+(wide?' w':''),role:'dialog'},...k);$('ov').replaceChildren(c);$('ov').hidden=false;paused=true;back=null;keys={};ptr=null;shownAt=performance.now();return c}
+function closeOv(){hush();$('ov').hidden=true;$('ov').replaceChildren();paused=false;back=null}
+const found=()=>Object.keys(R).filter(r=>S.found[r]).length,TOT=Object.keys(R).length;
+function leave(){G=null;P=null;$('hud').hidden=true;$('ab').hidden=true;$('ban').style.opacity=0;makeBG('belt');save()}
+function home(){if(G)leave();show(0,el('h1',{},'ROCK QUEST'),el('p',{},'Blast open mystery stones, dodge pirates and volcanoes, and figure out what you found.'),
+ el('div',{class:'stat'},el('span',{},coin(),el('b',{},S.coins)),el('span',{},'Rocks ',el('b',{},found()+'/'+TOT)),el('span',{},'Best ',el('b',{},S.best))),
+ el('div',{class:'row'},btn('LAUNCH',()=>S.pilot?map():pilots(map)),btn('HANGAR',()=>hangar(),'b')),el('div',{class:'row'},btn('ROCK BOOK',book,'g'),btn('SETTINGS',()=>settings(home),'g')),
+ el("p",{style:'font-size:14px;color:var(--mute)'},'Touch: drag anywhere. Computer: mouse, or arrow keys. You fire by yourself.'))}
+function pilots(next){let s=S.pilot||'rosa';const g=el('div',{class:'grid six'});PILOTS.forEach(p=>{const b=el('button',{class:'t'+(p.id===s?' on':''),onclick(){s=p.id;[...g.children].forEach(x=>x.classList.toggle('on',x===b))}},thumb(96,92,c=>{c.translate(48,46);c.lineJoin='round';pilotArt(c,p)}),el('h3',{},p.n),p.p);g.append(b)});
+ show(1,el('h2',{},'Choose your pilot'),g,el('div',{class:'row'},btn('CHOOSE',()=>{S.pilot=s;sprites={};save();sfx('power');next()})))}
+const planetPic=id=>{const col={creek:'#c98a52',volcano:'#7a3a30',mountain:'#7f8fc0',cave:'#6a4fc0',mine:'#a8782f',gems:'#c0407e',moon:'#c4c6d2',belt:'#7a6a8a',mars:'#c0502c',io:'#e2c23f'}[id],v=V[id];return thumb(124,76,c=>{c.fillStyle='#0a1030';c.fillRect(0,0,124,76);const rd=rng(hash(id));for(let i=0;i<30;i++){c.fillStyle=`rgba(255,255,255,${.3+rd()*.6})`;c.fillRect(rd()*124,rd()*76,1.3,1.3)}
+ if(id==='belt'){for(let i=0;i<9;i++){const o=roidS(i%6,'#8f889c'),s=7+rd()*13;c.drawImage(o.e,6+i*12.5,12+rd()*36,s*2,s*2)}return}
+ c.save();c.translate(62,42);c.beginPath();c.arc(0,0,28,0,7);c.fillStyle=col;c.fill();c.clip();for(let i=0;i<14;i++){c.fillStyle=rgba(shade2(col,rd()>.5?.3:-.35),.55);c.beginPath();c.ellipse(rd()*56-28,rd()*56-28,3+rd()*9,2+rd()*5,rd()*3,0,7);c.fill()}if(v.lava)for(let i=0;i<7;i++){c.fillStyle='#ff7a2e';c.beginPath();c.arc(rd()*50-25,rd()*50-25,2+rd()*2.5,0,7);c.fill()}
+ const g=c.createRadialGradient(-10,-12,3,0,0,31);g.addColorStop(0,'rgba(255,255,255,.4)');g.addColorStop(.5,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(2,2,20,.85)');c.fillStyle=g;c.fillRect(-30,-30,60,60);c.restore()})};
+function map(){if(G)leave();const card=id=>{const s=site(id),ok=unlocked(id),n=s.rocks.filter(r=>S.found[r]).length;return el('button',{class:'t'+(ok?S.boss[id]?'':' on':' lock'),onclick(){audio();ok?brief(id):sfx('bad')},'aria-label':s.n+(ok?'':' locked')},planetPic(id),el('h3',{},s.n),ok?el('em',{class:S.boss[id]?'ok':''},S.boss[id]?'Cleared! '+n+'/6':n+'/6 rocks'):'Locked')};
+ const c=show(1,el('div',{class:'top'},el('h2',{},'Mission map'),el('div',{class:'bank'},coin(),S.coins)),el('div',{class:'tabs'},Object.entries(DIFF).map(([k,d])=>el('button',{class:S.diff===k?'on':'',onclick(){S.diff=k;save();map()}},d.n+(d.pay>1?' (x'+d.pay+' coins)':'')))),
+ el('p',{},'Beat a boss to open the next mission in its row.'),el('h3',{},'Space missions'),el('div',{class:'grid six'},SPACE.map(card),el('button',{class:'t on',onclick(){audio();brief('io')}},planetPic('io'),el('h3',{},'Io Volcano Run'),el('em',{},S.ioWave?'Best: wave '+S.ioWave:'Endless mode'))),
+ el('h3',{},'Earth missions'),el('div',{class:'grid six'},EARTH.map(card)),el('div',{class:'row'},btn('HANGAR',()=>hangar(map),'b'),btn('ROCK BOOK',()=>book(map),'g'),btn('MENU',home,'g')));back=home;return c}
+function brief(id){const s=id==='io'?IO:site(id),v=V[id];show(0,planetPicC(id),el('h2',{},s.n),el('h3',{},s.head),el('p',{},s.lesson),el('p',{class:'fun'},el('b',{},'Danger: '),v.warn),el('div',{class:'row'},btn('TAKE OFF',()=>start(id)),btn('READ TO ME',()=>speak(s.head+'. '+s.lesson),'b')),el('div',{class:'row'},btn('BACK',map,'g')));back=map}
+const planetPicC=id=>{const e=planetPic(id);e.style.margin='0 auto 10px';e.style.borderRadius='12px';return e};
+function hangar(from=home,tab='ship'){const rf=()=>hangar(from,tab),buy=(id,cost,f)=>{if(!own(id)){if(S.coins<cost)return;S.coins-=cost;S.own.push(id);sfx('good')}else sfx('coin');f();save();sprites={};rf()};
+ const g=el('div',{class:'grid'}),card=(o,on,pic,f)=>g.append(el('div',{class:'t'+(on?' on':'')},pic,el('h3',{},o.n),el('span',{},o.d),el('button',{class:'go '+(own(o.id)?'b':''),disabled:on||(!own(o.id)&&S.coins<o.cost),onclick(){audio();buy(o.id,o.cost,f)}},on?'EQUIPPED':own(o.id)?'EQUIP':o.cost+' coins')));
+ if(tab==='ship')SHIPS.forEach(o=>card({...o,d:o.d+' Armor '+o.hp+'.'},S.ship===o.id,skyPic(c=>{c.scale(.95,.95);shipArt(c,o.id,pilot())}),()=>S.ship=o.id));
+ if(tab==='tool')TOOLS.forEach(o=>card(o,S.tool===o.id,skyPic(c=>toolArt(c,o.id)),()=>S.tool=o.id));
+ if(tab==='ab')ABIL.forEach(o=>card(o,S.ab===o.id,skyPic(c=>{c.fillStyle='#ffcf3f';c.font='17px '+FD;c.textAlign='center';el2(c,0,0,33,33,'#1c2a4d',3);c.fillStyle='#ffcf3f';c.fillText(o.s,0,6,56)}),()=>S.ab=o.id));
+ if(tab==='up')UPS.forEach(o=>{const l=up(o.id),m=l>=o.max,c=o.cost[l];g.append(el('div',{class:'t'},el('h3',{},o.n),el('span',{},o.d),el('em',{},'Level '+l+' of '+o.max),el('button',{class:'go',disabled:m||S.coins<c,onclick(){audio();S.coins-=c;S.up[o.id]=l+1;sfx('good');save();rf()}},m?'MAX':c+' coins')))});
+ show(1,el('div',{class:'top'},el('h2',{},'Hangar'),el('div',{class:'bank'},coin(),S.coins)),el('div',{class:'tabs'},[['ship','SHIPS'],['tool','MINING TOOLS'],['ab','ABILITIES'],['up','UPGRADES']].map(([k,n])=>el('button',{class:tab===k?'on':'',onclick(){hangar(from,k)}},n))),g,el('div',{class:'row'},btn('BACK',from),btn('CHANGE PILOT',()=>pilots(rf),'g')));back=from}
+const skyPic=f=>thumb(96,84,c=>{const g=c.createLinearGradient(0,0,0,84);g.addColorStop(0,'#3f6fb0');g.addColorStop(1,'#8fb8e4');c.fillStyle=g;c.fillRect(0,0,96,84);c.translate(48,42);c.lineJoin='round';f(c)});
+function toolArt(c,id){c.rotate(.5);if(id==='hammer'){c.beginPath();c.roundRect(-4,-14,8,46,4);fs(c,'#b9773f',3);P2(c,[[-20,-28],[12,-28],[28,-18],[12,-12],[-20,-12]],'#d5dbe6',3)}if(id==='chisel'){P2(c,[[-6,-30],[6,-30],[6,14],[0,32],[-6,14]],'#d5dbe6',3);c.beginPath();c.roundRect(-9,-34,18,16,4);fs(c,'#ff8a3d',3)}if(id==='laser'){c.beginPath();c.roundRect(-10,-6,20,34,6);fs(c,'#5d6788',3);c.beginPath();c.roundRect(-5,-20,10,16,3);fs(c,'#7cf0ff',3);c.fillStyle='#e8fbff';c.fillRect(-2,-40,4,20)}if(id==='pick'){c.beginPath();c.roundRect(-4,-22,8,56,4);fs(c,'#b9773f',3);c.beginPath();c.moveTo(-32,-6);c.quadraticCurveTo(0,-46,32,-6);c.quadraticCurveTo(0,-26,-32,-6);fs(c,'#d5dbe6',3)}if(id==='diamond'){c.beginPath();c.roundRect(-11,2,22,28,6);fs(c,'#2c6fd1',3);P2(c,[[-12,2],[12,2],[0,-36]],'#bff0ff',3);c.beginPath();c.moveTo(-8,-8);c.lineTo(8,-12);c.moveTo(-5,-19);c.lineTo(5,-23);c.stroke()}}
+function settings(from){const r=(l,k)=>el('label',{class:'set'},l,el('input',{type:'range',min:0,max:100,step:5,value:S[k],oninput(e){S[k]=+e.target.value;vol();save()}}));
+ show(0,el('h2',{},'Settings'),r('Music','music'),r('Sound effects','sfx'),el('label',{class:'set'},'Less shaking and flashing',el('input',{type:'checkbox',checked:S.calm,onchange(e){S.calm=e.target.checked;save()}})),G?null:el('div',{class:'set'},'Difficulty: '+DF().n+'. Change it on the mission map.'),
+ el('div',{class:'row'},btn('DONE',from),G?null:btn('ERASE MY GAME',()=>{show(0,el('h2',{},'Erase everything?'),el('p',{},'This removes your coins, ships and rock book.'),el('div',{class:'row'},btn('KEEP MY GAME',()=>settings(from)),btn('ERASE',()=>{S=fresh();sprites={};save();home()},'r')))},'g')));back=from}
+function pause(){if(!G||paused||G.state!=='play')return;show(0,el('h1',{},'PAUSED'),el('div',{class:'row'},btn('RESUME',closeOv)),el('div',{class:'row'},btn('SETTINGS',()=>settings(()=>{closeOv();pause()}),'b'),btn('QUIT MISSION',map,'g')),el('p',{},'Coins and rocks you found are saved.'));back=closeOv}
+
+/* ============ SCANNER: figure out what the rock is ============ */
+const TESTS=[['Magnify',r=>r.clue],['Scratch',r=>r.h<=2.2?'Your fingernail can scratch it. Very soft! (Hardness '+r.h+')':r.h<=3.2?'A copper coin can scratch it, but not your fingernail. (Hardness '+r.h+')':r.h<6?'A steel nail can scratch it. (Hardness '+r.h+')':r.h<9?'It is hard enough to scratch glass! (Hardness '+r.h+')':r.h<10?'It scratches almost everything! (Hardness '+r.h+')':'Nothing can scratch it back! (Hardness 10)'],['Streak',r=>r.st||(r.streak==='none'?'No streak. It is harder than the test tile!':r.streak?'It leaves a '+r.streak+' line.':'No clear streak. It may be a rock, not a mineral.')],['Vinegar',r=>r.fizz?'Fizz! Tiny bubbles appear.':'Nothing happens.'],['Magnet',r=>r.mag?'Clunk! The magnet sticks.':'The magnet does not stick.']];
+function scan(id){const r=R[id],hs=SITES.find(s=>s.rocks.includes(id)),pool=shuffle(hs.rocks.filter(x=>x!==id));let used=0,miss=0,left=3;const other=shuffle(SITES.filter(s=>s!==hs).flatMap(s=>s.rocks)).slice(0,1),n=pilot().id==='nia'?2:3,opts=shuffle([id,...pool.slice(0,n-1),...other]);
+ const list=el('ul',{class:'clue'},el('li',{},el('b',{},'Look: '),r.look)),msg=el('p',{class:'msg',role:'status'},'You have energy for 3 tests. Fewer tests means more coins.');
+ const tb=el('div',{class:'scan'},TESTS.map(([k,f])=>el('button',{onclick(e){if(!left)return;left--;used++;sfx('scan');list.append(el('li',{},el('b',{},k+': '),f(r)));e.currentTarget.disabled=true;if(!left)[...tb.children].forEach(b=>b.disabled=true);msg.className='msg';msg.textContent=left?left+(left===1?' test left.':' tests left.'):'No tests left. Make your best guess!'}},k)));
+ const an=el('div',{class:'ans'},opts.map((o,i)=>el('button',{class:'go',onclick(e){if(performance.now()-shownAt<350)return;const b=e.currentTarget;if(o===id){const c=Math.round(Math.max(10,60-used*10-miss*20)*DF().pay*(pilot().id==='jin'?1.25:1)),nw=!S.found[id];S.coins+=c;G.run+=c;G.score+=1000;S.found[id]=1;if(!G.endless)G.got.push(id);if(!miss&&P.lv<5)P.lv++;save();sfx('good');rockCard(id,{c,perfect:!miss,nw})}else{miss++;b.disabled=true;b.classList.add('bad');sfx('bad');const h=P.hp>1;if(h)P.hp--;msg.className='msg x';msg.textContent='Not '+R[o].n+'! That one is '+R[o].look.toLowerCase()+'.'+(h?' The scanner overloaded: 1 armor lost.':'')}}},(i+1)+'. '+R[o].n)));
+ show(1,el('h2',{},'Scanner: what is it?'),el('div',{class:'lab'},el('div',{},el('div',{class:'pic'},thumb(230,180,c=>drawRock(c,id,115,90,68))),tb),el('div',{},list,msg,an)))}
+function rockCard(id,o={}){const r=R[id],m=el('div',{class:'meter',role:'img','aria-label':'Hardness '+r.h+' out of 10'});for(let i=1;i<=10;i++)m.append(el('i',{class:i<=Math.round(r.h)?'on':''}));
+ const go=()=>{if(o.from)return o.from();closeOv();if(G){P.inv=2.4;G.eb=[];P.tx=null;banner(o.perfect?'PERFECT SCAN!':'SAMPLE STORED',o.perfect?'Weapon power up':null,1.4)}};
+ show(1,o.c?el('p',{class:'msg y'},(o.nw?'New discovery! ':'Correct! ')+'+'+o.c+' coins'):null,el('div',{class:'lab'},el('div',{class:'pic'},thumb(230,190,c=>drawRock(c,id,115,95,72))),el('div',{},el('h2',{},r.n),el('h3',{},r.k),el('dl',{},el('dt',{},'Color'),el('dd',{},r.look),el('dt',{},'Hardness'),el('dd',{},r.h+' out of 10',m),el('dt',{},'Formed'),el('dd',{},r.made),el('dt',{},'Used for'),el('dd',{},r.use)))),
+ el('div',{class:'fun'},el('b',{},'Fun fact: '),r.fun),el('div',{class:'row'},btn(o.from?'BACK':'KEEP FLYING',go),btn('READ TO ME',()=>speak(`${r.n}. ${r.k}. ${r.look}. ${r.made} Used for: ${r.use} Fun fact: ${r.fun}`),'b')));back=go}
+function quiz(){const b=G.boss,q=b.qs.shift();b.qs.push(q);G.eb=[];G.hz=[];b.act=null;b.cd=1.2;let ok=false;const msg=el('p',{class:'msg',role:'status'},'Answer right to break the shield and stun the boss!'),row=el('div',{class:'row'});
+ const an=el('div',{class:'ans one'},shuffle(q[1]).map((a,i)=>el('button',{class:'go b',onclick(e){if(performance.now()-shownAt<350)return;[...an.children].forEach(x=>x.disabled=true);if(a===q[1][0]){b.stun=5;msg.className='msg y';msg.textContent='Shield broken! '+q[2];sfx('good');G.score+=1000;e.currentTarget.style.cssText='background:#5fe08a;color:#0b3a1c'}else{b.hp=Math.min(b.mx,b.hp+b.mx*.1);msg.className='msg x';msg.textContent='The boss healed a little. '+q[2];sfx('bad');e.currentTarget.classList.add('bad')}row.append(btn('FIGHT!',()=>{closeOv();P.inv=2;P.tx=null}));row.lastChild.scrollIntoView({block:'nearest'})}},(i+1)+'. '+a)));
+ sfx('warn');show(0,el('h2',{},'Boss shield is up!'),el("p",{style:'font-size:18px'},q[0]),an,msg,row)}
+function win(){const id=G.id,first=!S.boss[id],c=Math.round((first?250:90)*DF().pay);S.boss[id]=1;S.coins+=c;S.best=Math.max(S.best,G.score);save();sfx('win');const t=EARTH.includes(id)?EARTH:SPACE,nx=t[t.indexOf(id)+1],sc=G.score,run=Math.round(G.run)+c;
+ const all=first&&EARTH.concat(SPACE).every(k=>S.boss[k]);show(0,el('h1',{},all?'MASTER GEOLOGIST!':'CLEARED!'),el('p',{},all?'You beat every boss on Earth and in space. Amazing!':'All 6 rocks collected and the boss is dust.'),el('div',{class:'stat'},el('span',{},'Score ',el('b',{},sc)),el('span',{},coin(),el('b',{},'+'+run))),first&&nx?el('p',{class:'fun'},el('b',{},'New mission: '),site(nx).n):null,el('div',{class:'row'},btn(first&&nx?'NEXT MISSION':'MISSION MAP',()=>{const n=first&&nx;leave();n?brief(nx):map()}),btn('HANGAR',()=>{leave();hangar(map)},'b')))}
+function over(){const g=G,id=g.id,w=g.wave,got=g.got.slice();S.best=Math.max(S.best,g.score);if(g.endless){S.ioBest=Math.max(S.ioBest,g.score);S.ioWave=Math.max(S.ioWave,w)}save();show(0,el('h2',{},'Ship down!'),el('p',{},g.endless?'You reached wave '+w+'. Your best is wave '+S.ioWave+'.':w>3?'So close! The boss is still waiting.':'You made it to wave '+w+' of 3.'),el('div',{class:'stat'},el('span',{},'Score ',el('b',{},g.score)),el('span',{},coin(),el('b',{},'+'+Math.round(g.run)))),
+ el('div',{class:'row'},btn(g.endless?'FLY AGAIN':w>3?'FIGHT THE BOSS AGAIN':'TRY WAVE '+w+' AGAIN',()=>g.endless?start(id):start(id,w,got)),btn('HANGAR',()=>{leave();hangar(map)},'b')),el('div',{class:'row'},btn('MISSION MAP',map,'g')),el('p',{},'Tip: buy extra armor in the hangar.'))}
+function book(from=home){if(typeof from!=='function')from=home;const k=[el('div',{class:'top'},el('h2',{},'Rock book: '+found()+' of '+TOT),btn('BACK',from))];SITES.slice(6).concat(SITES.slice(0,6)).forEach(s=>k.push(el('h3',{},s.n+': '+s.head),el('div',{class:'grid book'},s.rocks.map(id=>{const f=S.found[id];return el('button',{class:'t'+(f?'':' lock'),disabled:!f,onclick(){rockCard(id,{from:()=>book(from)})}},skyPic2(id,f),f?R[id].n:'Not found')}))));show(1,...k);back=from}
+const skyPic2=(id,f)=>thumb(80,72,c=>{const g=c.createLinearGradient(0,0,0,72);g.addColorStop(0,f?'#3f6fb0':'#2a3252');g.addColorStop(1,f?'#8fb8e4':'#3a4468');c.fillStyle=g;c.fillRect(0,0,80,72);if(f)drawRock(c,id,40,36,25);else{c.fillStyle='#8b94b8';c.font='30px '+FD;c.textAlign='center';c.fillText('?',40,47)}});
+
+/* ============ CONTROLS ============ */
+const pos=e=>[e.clientX/innerWidth*W,e.clientY/innerHeight*H];
+cv.addEventListener('pointerdown',e=>{audio();if(!G||paused)return;const[x,y]=pos(e);if(e.pointerType==='mouse'){P.tx=x;P.ty=y}else{ptr={id:e.pointerId,x,y};P.tx=P.x;P.ty=P.y}});
+addEventListener('pointermove',e=>{if(!G||paused)return;const[x,y]=pos(e);if(e.pointerType==='mouse'){if(e.target===cv){P.tx=x;P.ty=y}}else if(ptr&&ptr.id===e.pointerId){P.tx=clamp((P.tx??P.x)+(x-ptr.x)*1.45,10,W-10);P.ty=clamp((P.ty??P.y)+(y-ptr.y)*1.45,50,H-20);ptr.x=x;ptr.y=y}});
+for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(ptr&&ptr.id===e.pointerId)ptr=null});
+const KM={arrowleft:'l',a:'l',arrowright:'r',d:'r',arrowup:'u',w:'u',arrowdown:'d',s:'d'};
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(!paused&&G){if(KM[k]){keys[KM[k]]=1;e.preventDefault()}if(k===' '){e.preventDefault();useAb()}if(k==='escape'||k==='p')pause();return}if(k==='escape'&&back)back();const n=+k;if(n>0&&n<5&&!$('ov').hidden){const b=document.querySelectorAll('.ans button')[n-1];if(b&&!b.disabled)b.click()}});
+addEventListener('keyup',e=>{const k=KM[e.key.toLowerCase()];if(k)keys[k]=0;if(e.key===' '&&G&&!paused)e.preventDefault()});
+$('ab').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();useAb()});$('ab').onclick=e=>{if(e.detail===0)useAb()};$('pz').onclick=e=>{e.currentTarget.blur();pause()};
+addEventListener('blur',()=>{keys={};pause()});document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});addEventListener('resize',resize);
+let last=0;function frame(t){const dt=Math.min(.04,(t-last)/1000||0);last=t;if(!paused||!G)T+=dt;if(G&&!paused){update(dt);if(G)hud()}draw(dt);requestAnimationFrame(frame)}
+resize();home();requestAnimationFrame(frame);
+if(document.fonts&&document.fonts.ready)document.fonts.load('20px "Russo One"').catch(()=>{});
+</script></body></html>
